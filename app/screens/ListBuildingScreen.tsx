@@ -17,23 +17,24 @@ import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
 import { ProviderLogo, type Provider } from "../lab/engine/ProviderLogo";
 
-// ── the real pipeline (grounded in bleedai-campaign-master/knowledge-base) ──
-// SOURCES: a vast fan-out — data providers + SERP + an Apify scraper cluster +
-// communities + niche directories. (logo:null → rendered as a named chip.)
+// ── the real pipeline (checked 2026-12-30 against campaign-master
+// knowledge-base/methods/contact-routing/POLICY.md R2.3 and methods/registry.json) ──
+// SOURCES: company data + job ads + search + scrapers + directories.
+// (logo:null → rendered as a named chip.)
 type Tool = { logo: string | null; label: string; note?: string; verify?: boolean };
 const SOURCES: Tool[] = [
   { logo: "prospeo", label: "Prospeo" },
-  { logo: "apollo", label: "Apollo" },
-  { logo: "linkedin", label: "Sales Nav" },
-  { logo: "serper", label: "Serper" },
+  { logo: null, label: "Blitz" },
+  { logo: null, label: "MoltSets" },
+  { logo: "linkedin", label: "Job ads" },
+  { logo: "serper", label: "Google search" },
   { logo: "googlemaps", label: "Google Maps" },
-  { logo: "apify", label: "Apify actors" },
-  { logo: "openwebninja", label: "OpenWebNinja" },
+  { logo: "apify", label: "Apify" },
   { logo: null, label: "Crunchbase" },
   { logo: null, label: "Product Hunt" },
-  { logo: null, label: "Store Leads" },
-  { logo: null, label: "Reddit" },
-  { logo: null, label: "GitHub" },
+  { logo: null, label: "App stores" },
+  { logo: null, label: "Trade directories" },
+  { logo: null, label: "Award lists" },
 ];
 const COMPANIES = [
   { name: "Brightwave Labs", keep: true },
@@ -41,31 +42,29 @@ const COMPANIES = [
   { name: "Coastal Analytics", keep: false },
   { name: "Vertex Robotics", keep: true },
 ];
-// Enrichment stack — Clay routes providers; Prospeo FIRMO returns 35 fields in
-// one call; smart-scrape (Serper→parallel.ai) reads the site; OpenAI writes vars.
+// What reads each company before anyone is written to.
 const ENRICH_TOOLS: Tool[] = [
-  { logo: "clay", label: "Clay" },
-  { logo: "prospeo", label: "FIRMO" },
-  { logo: "serper", label: "Serper" },
-  { logo: "parallel", label: "parallel.ai" },
-  { logo: "openwebninja", label: "OpenWebNinja" },
+  { logo: "prospeo", label: "Prospeo, company facts" },
+  { logo: "serper", label: "Serper, search" },
+  { logo: "parallel", label: "parallel.ai, web research" },
   { logo: "openai", label: "OpenAI" },
+  { logo: "claude", label: "Claude" },
 ];
-// Decision-maker finder — Prospeo first; on a miss, a sequential backup chain
-// (Surfe → MixRank → OpenMart), first hit wins.
+// Who decides: D0 Blitz → D1/D2 Prospeo → D3 MoltSets, then we look by hand.
 const DM_WATERFALL: Tool[] = [
-  { logo: "prospeo", label: "Prospeo", note: "primary" },
-  { logo: null, label: "Surfe" },
-  { logo: null, label: "MixRank" },
-  { logo: null, label: "OpenMart" },
-];
-// Email-finder waterfall — four finders in order, then a strict verify pass.
-const EMAIL_WATERFALL: Tool[] = [
-  { logo: "trykit", label: "Kitt" },
-  { logo: "leadmagic", label: "LeadMagic" },
+  { logo: null, label: "Blitz" },
   { logo: "prospeo", label: "Prospeo" },
-  { logo: "findymail", label: "Findymail" },
-  { logo: "trykit", label: "TryKit verify", verify: true },
+  { logo: null, label: "MoltSets" },
+  { logo: null, label: "By hand" },
+];
+// Their address: F1 MoltSets → F1b Blitz → F2 TryKit → F3 Prospeo, then a
+// separate check of the address (Instantly's verifier is the arbiter).
+const EMAIL_WATERFALL: Tool[] = [
+  { logo: null, label: "MoltSets" },
+  { logo: null, label: "Blitz" },
+  { logo: "trykit", label: "TryKit" },
+  { logo: "prospeo", label: "Prospeo" },
+  { logo: "instantly", label: "Address check", verify: true },
 ];
 
 type Person = { initials: string; name: string; title: string; email: string; provider: Provider };
@@ -76,7 +75,9 @@ const CONTACTS: Person[] = [
   { initials: "DM", name: "Derek McNamara", title: "VP Sales", email: "derek.m@brightwavelabs.com", provider: "outlook" },
   { initials: "NP", name: "Nina Patel", title: "VP Eng", email: "nina.p@vertexrobotics.com", provider: "gmail" },
 ];
-const COUNTS = { sourced: 1240, qualified: 680, dms: 1700, emails: 1510 };
+// Made-up example. The shape follows what we see: about one company in five has
+// nobody we can name yet, and not every address passes the check.
+const COUNTS = { sourced: 1240, qualified: 680, dms: 960, emails: 790 };
 
 // ── beat timeline (seconds) ──
 const T = {
@@ -95,8 +96,8 @@ const T = {
 };
 // Which tool in each waterfall actually hits (rest before miss, rest after stay idle).
 // Show the cascade concept clearly: try, miss, try, miss, HIT.
-const DM_HIT_INDEX = 2;      // Prospeo miss → Surfe miss → MixRank HIT (OpenMart idle)
-const EMAIL_HIT_INDEX = 3;   // Kitt miss → LeadMagic miss → Prospeo miss → Findymail HIT → TryKit verifies
+const DM_HIT_INDEX = 2;      // Blitz miss → Prospeo miss → MoltSets HIT (by hand: not needed)
+const EMAIL_HIT_INDEX = 3;   // MoltSets miss → Blitz miss → TryKit miss → Prospeo HIT → address check
 const DURATION = 15.0;
 const FLOW_PERIOD = 3.6; // ambient particle period (shared → seamless)
 
@@ -125,11 +126,11 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Source from a vast network", detail: <p>Candidate companies pour in from 12+ channels at once: Prospeo, Apollo, Sales Navigator, an Apify scraper cluster (Maps, jobs, Shopify, Product Hunt…), Serper, communities and niche directories. Far wider than any one tool.</p> },
-      { n: "02", title: "Qualify before we spend", detail: <p>We keep only right-fit companies for {businessName} (size, industry and buying signals) and drop the rest before paying to enrich a single one.</p> },
-      { n: "03", title: "Enrich every keeper", detail: <p>Clay routes 100+ providers, Prospeo FIRMO returns 35 firmographic fields in one call, and a smart-scrape cascade (Serper → parallel.ai) reads each site. OpenAI turns it into per-lead variables.</p> },
-      { n: "04", title: "Decision-makers, multiple methods", detail: <p>2–3 real buyers per company. Prospeo finds most in-house; on a miss a backup chain fires (<span className="text-white/80">Surfe → MixRank → OpenMart</span>), first hit wins.</p> },
-      { n: "05", title: "Verified emails, LinkedIn & phone", detail: <p>Each email runs a finder waterfall (<span className="text-white/80">Kitt → LeadMagic → Prospeo → Findymail</span>), then a strict <span className="text-white/80">TryKit</span> verify. We capture the <span className="text-white/80">LinkedIn profile, mailing address and direct / mobile number</span> too, so the same buyer can be reached on email, LinkedIn and direct mail, then called or texted from your CRM later. Bounce rates stay near zero.</p> },
+      { n: "01", title: "We look in many places", detail: <p>No database has everybody. We pull companies from several at once, plus job ads, search, maps and trade directories, whatever fits {businessName}&apos;s market.</p> },
+      { n: "02", title: "We throw companies out", detail: <p>Wrong size, wrong place, already buying this from somebody else: out, before we spend a cent on them.</p> },
+      { n: "03", title: "We read the ones that stay", detail: <p>Their site, their news, their job ads. That&apos;s where the reason to write comes from.</p> },
+      { n: "04", title: "Then, who decides?", detail: <p>One database never knows everybody. So we ask <span className="text-white/80">Blitz, then Prospeo, then MoltSets</span>, and stop at the first good answer. If all three are blank, the company stays on the list and we look by hand.</p> },
+      { n: "05", title: "An address, then a check", detail: <p>Four finders in a row for the email: <span className="text-white/80">MoltSets, Blitz, TryKit, Prospeo</span>. Then every address is checked before we write to it. The ones we can&apos;t confirm don&apos;t get an email.</p> },
     ],
     [businessName]
   );
@@ -141,11 +142,11 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
     const h = root.clientHeight;
     const sources: Pt[] = SOURCES.map((_, i) => ({ x: w * 0.405, y: lerp(h * 0.13, h * 0.91, i / (SOURCES.length - 1)) }));
     const funnel: Pt = { x: w * 0.472, y: h * 0.52 };
-    const companies: Pt[] = COMPANIES.map((_, i) => ({ x: w * 0.55, y: lerp(h * 0.31, h * 0.73, i / (COMPANIES.length - 1)) }));
-    const enrich: Pt = { x: w * 0.55, y: h * 0.135 };
-    const dmHub: Pt = { x: w * 0.648, y: h * 0.52 };
-    const emailHub: Pt = { x: w * 0.748, y: h * 0.52 };
-    const contacts: Pt[] = CONTACTS.map((_, i) => ({ x: w * 0.85, y: lerp(h * 0.2, h * 0.84, i / (CONTACTS.length - 1)) }));
+    const companies: Pt[] = COMPANIES.map((_, i) => ({ x: w * 0.538, y: lerp(h * 0.31, h * 0.73, i / (COMPANIES.length - 1)) }));
+    const enrich: Pt = { x: w * 0.538, y: h * 0.135 };
+    const dmHub: Pt = { x: w * 0.642, y: h * 0.52 };
+    const emailHub: Pt = { x: w * 0.765, y: h * 0.52 };
+    const contacts: Pt[] = CONTACTS.map((_, i) => ({ x: w * 0.843, y: lerp(h * 0.2, h * 0.84, i / (CONTACTS.length - 1)) }));
     layoutRef.current = { w, h, sources, funnel, companies, enrich, dmHub, emailHub, contacts };
   }, []);
 
@@ -305,7 +306,7 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
       <canvas ref={canvasRef} className="absolute inset-0" />
 
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 03 · Building the list</>}
+        eyebrow={<><span className="dot" /> Step 03 · Building the list · example</>}
         headline={<><span className="text-gradient">We find</span><br /><span className="text-gradient-accent">{businessName}&apos;s buyers.</span></>}
         steps={steps}
         activeCount={activeNarration}
@@ -316,8 +317,8 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
         <>
           {/* stage header labels with animated counts */}
           <Callout x={px(L.companies[0].x, L.w)} y={px(L.h * 0.235, L.h)} anchor="center" tone="accent" label="Qualified" value={qualified.toLocaleString()} appear={seg(dt, T.coStart, T.coStart + 0.8)} reduced={reduce} />
-          <Callout x={px(L.dmHub.x + L.w * 0.006, L.w)} y={px(L.h * 0.075, L.h)} anchor="center" tone="accent" label="Decision-makers" value={dmsCount.toLocaleString()} appear={seg(dt, T.dmStart, T.dmStart + 0.8)} reduced={reduce} />
-          <Callout x={px(L.contacts[0].x, L.w)} y={px(L.h * 0.085, L.h)} anchor="center" tone="violet" label="Verified contacts" value={emailsCount.toLocaleString()} appear={seg(dt, T.contactStart, T.contactStart + 0.8)} reduced={reduce} />
+          <Callout x={px(L.dmHub.x, L.w)} y={px(L.dmHub.y - 112, L.h)} anchor="center" tone="accent" label="Decision makers" value={dmsCount.toLocaleString()} appear={seg(dt, T.dmStart, T.dmStart + 0.8)} reduced={reduce} />
+          <Callout x={px(L.contacts[0].x, L.w)} y={px(L.h * 0.115, L.h)} anchor="left" tone="violet" label="Safe to write to" value={emailsCount.toLocaleString()} appear={seg(dt, T.contactStart, T.contactStart + 0.8)} reduced={reduce} />
 
           {/* SOURCES cloud (the vast network) */}
           {SOURCES.map((s, i) => {
@@ -336,7 +337,7 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
             style={{ left: px(L.sources[0].x, L.w), top: px(L.h * 0.97, L.h), transform: "translate(-50%,-50%)", opacity: clamp01((dt - (T.srcStart + 4 * T.srcStagger)) / 0.6) }}
           >
             <span className="font-display text-[16px] text-accent leading-none tabular-nums">{sourced.toLocaleString()}</span>
-            <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-white/40">sourced · + 28 more channels</span>
+            <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-white/40">looked at</span>
           </div>
 
           {/* ENRICH stack — a toolbar above the qualify column */}
@@ -346,7 +347,7 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
             return (
               <div className="absolute z-20" style={{ left: px(L.enrich.x, L.w), top: px(L.enrich.y, L.h), transform: "translate(-50%,-50%)", opacity: a }}>
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-accent/80">Enrich stack</span>
+                  <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-accent/80">What reads them</span>
                   <div className="flex items-center gap-1 rounded-full bg-ink-900/85 border border-white/12 px-1.5 py-1 backdrop-blur-sm">
                     {ENRICH_TOOLS.map((e, j) => (
                       <span key={e.label} title={e.label} style={{ opacity: clamp01((dt - (T.enrichStart + j * 0.1)) / 0.3) }}>
@@ -378,7 +379,7 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#ff5a4d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       </span>
                     ) : (
-                      <span className="text-[10px] font-mono text-white/40">dropped</span>
+                      <span className="text-[10px] font-mono text-white/40">out</span>
                     )
                   )}
                 </div>
@@ -390,8 +391,8 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
           <WaterfallCard
             x={px(L.dmHub.x, L.w)}
             y={px(L.dmHub.y, L.h)}
-            title="DM finder"
-            caption="first hit wins"
+            title="Who decides?"
+            caption="first answer wins"
             tone="accent"
             tools={DM_WATERFALL}
             hitIndex={DM_HIT_INDEX}
@@ -404,8 +405,8 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
           <WaterfallCard
             x={px(L.emailHub.x, L.w)}
             y={px(L.emailHub.y, L.h)}
-            title="Email waterfall"
-            caption="pay-on-success"
+            title="Their email"
+            caption="found, then checked"
             tone="violet"
             tools={EMAIL_WATERFALL}
             hitIndex={EMAIL_HIT_INDEX}

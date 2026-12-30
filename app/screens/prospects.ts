@@ -8,11 +8,13 @@ export type Prospect = {
   name: string;
   role: string;
   company: string;
-  /** true => this prospect sends a positive reply during the run. */
+  /** true => this prospect says yes to hearing more during the run. */
   replies: boolean;
+  /** true => an away note comes back. Four in ten replies to cold email are one. */
+  away: boolean;
 };
 
-const POOL: Omit<Prospect, "replies">[] = [
+const POOL: Omit<Prospect, "replies" | "away">[] = [
   { name: "Dana Cho", role: "VP Sales", company: "Northwind" },
   { name: "Marcus Hale", role: "Head of Growth", company: "Lumen Labs" },
   { name: "Priya Nair", role: "Founder", company: "Cedar & Co" },
@@ -22,15 +24,16 @@ const POOL: Omit<Prospect, "replies">[] = [
   { name: "Grace Lin", role: "VP Marketing", company: "Foundry 9" },
 ];
 
-/** Which indices reply — fixed, so the counter and summary always agree. */
-const REPLY_INDICES = new Set([1, 4]);
+/** Who answers, and who is away. Fixed, so the counter and the rows always agree. */
+const REPLY_INDICES = new Set([1]);
+const AWAY_INDICES = new Set([4]);
 
 export function buildProspects(): Prospect[] {
-  return POOL.map((p, i) => ({ ...p, replies: REPLY_INDICES.has(i) }));
+  return POOL.map((p, i) => ({ ...p, replies: REPLY_INDICES.has(i), away: AWAY_INDICES.has(i) }));
 }
 
 /** Total positive replies the run produces (kept in lockstep with the visuals). */
 export const REPLY_COUNT = REPLY_INDICES.size;
 
-/** Tunable on-screen cadence figure. 24/inbox × 21 inboxes ≈ 500/day cap. */
-export const PER_INBOX_PER_DAY = 24;
+/** The most one inbox sends in a day (campaign-master sending-infra-package.md). */
+export const PER_INBOX_PER_DAY = 30;

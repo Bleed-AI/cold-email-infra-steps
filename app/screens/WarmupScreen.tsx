@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { ScreenProps } from "../lab/types";
-import { buildSendingDomains, buildMailboxes } from "../lib/domains";
+import { SENDING_DOMAINS, INBOXES_PER_DOMAIN } from "../lib/domains";
 import {
   useScrubClock,
   useDeckHandle,
@@ -19,11 +19,13 @@ import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
 import { GmailMark } from "../lab/engine/ProviderLogo";
 
-const N_DOMAINS = 7;
-const PER_DOMAIN = 3;
-const N_MAILBOXES = N_DOMAINS * PER_DOMAIN; // 21
+const N_DOMAINS = SENDING_DOMAINS; // 12
+const PER_DOMAIN = INBOXES_PER_DOMAIN; // 2
+const N_MAILBOXES = N_DOMAINS * PER_DOMAIN; // 24
 const REP_FROM = 58;
-const REP_TARGET = 94;
+// Our own line: an inbox scoring under 98 in warm-up does not send
+// (campaign-master domain-lifecycle-protocol.md section 4).
+const REP_TARGET = 98;
 const DAYS_TARGET = 14;
 
 // ── beat timeline (seconds) ──
@@ -42,8 +44,6 @@ const DURATION = 13.0;
 const DAY_PERIOD = 4.5; // one day↔night cycle (ambient, seamless)
 const P_PKT = 1.5; // inbox-to-inbox packet period (DAY_PERIOD / 3 → seamless)
 
-const providerIsOutlook = (cluster: number) => cluster === 3;
-
 type Pt = { x: number; y: number };
 type Layout = {
   w: number;
@@ -60,10 +60,10 @@ const EDGES: [number, number][] = (() => {
   const e: [number, number][] = [];
   for (let c = 0; c < N_DOMAINS; c++) {
     const b = c * PER_DOMAIN;
-    e.push([b, b + 1], [b + 1, b + 2]);
+    for (let j = 0; j < PER_DOMAIN - 1; j++) e.push([b + j, b + j + 1]);
   }
-  for (let c = 0; c < N_DOMAINS - 1; c++) e.push([c * PER_DOMAIN + 2, (c + 1) * PER_DOMAIN]);
-  e.push([1, N_MAILBOXES - 2], [PER_DOMAIN * 3 + 1, PER_DOMAIN * 5 + 2]);
+  for (let c = 0; c < N_DOMAINS - 1; c++) e.push([c * PER_DOMAIN + PER_DOMAIN - 1, (c + 1) * PER_DOMAIN]);
+  e.push([N_MAILBOXES - 1, 0], [3, 16], [9, 21]);
   return e;
 })();
 
@@ -84,7 +84,7 @@ const EVENTS: MicroEvent[] = (() => {
 })();
 const EVENT_LIFE = 1.3;
 
-export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone }: ScreenProps) {
+export default function WarmupScreen({ businessName, deckHandleRef, onDone }: ScreenProps) {
   const reduce = !!useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -94,15 +94,12 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
   const pushedRef = useRef(-1);
   const [dt, setDt] = useState(0);
 
-  const domainNames = useMemo(() => buildSendingDomains(slug), [slug]);
-  const mailboxes = useMemo(() => buildMailboxes(domainNames, PER_DOMAIN), [domainNames]);
-
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Warm-up switches on", detail: <p>Every mailbox is enrolled in a warm-up network the moment it&apos;s created, before a single prospect sees it.</p> },
-      { n: "02", title: "14 days of natural conversation", detail: <p>The inboxes send and reply to each other like real people, day after day, gradually ramping volume.</p> },
-      { n: "03", title: "Reputation builds", detail: <p>Providers learn these are real senders: opens, replies and zero spam complaints push the <span className="text-white/80">trust score</span> up.</p> },
-      { n: "04", title: "Ready to launch", detail: <p>After ~14 days the inboxes have a healthy reputation and are ready to send to <span className="text-white/80">{businessName}</span>&apos;s prospects. LinkedIn needs no warm-up; it runs alongside from day one.</p> },
+      { n: "01", title: "Warm-up switches on", detail: <p>A brand new inbox that sends 30 cold emails on day one looks like spam. So first, every inbox joins a warm-up network.</p> },
+      { n: "02", title: "Two weeks of normal email", detail: <p>The inboxes write to each other and answer, like people do, a few more every day. This is why email is quiet for your first two weeks.</p> },
+      { n: "03", title: "The score climbs", detail: <p>Gmail and Microsoft see opened emails, answers and no complaints. An inbox that scores under <span className="text-white/80">98 out of 100</span> doesn&apos;t send.</p> },
+      { n: "04", title: "Ready in week three", detail: <p>Then {businessName}&apos;s first emails go out. Warm-up never stops behind them. LinkedIn starts sooner, in week two.</p> },
     ],
     [businessName]
   );
@@ -347,14 +344,14 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
       />
 
       {/* top-right animated status: day + inboxes */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2">
+      <div className="absolute top-[78px] right-9 z-30 flex items-center gap-2">
         <div className="flex items-center gap-2 chip">
           <span className="font-display text-[20px] text-white leading-none tabular-nums">{day}</span>
           <span className="text-white/45">/ 14 days</span>
         </div>
         <div className="flex items-center gap-2 chip">
           <span className="font-display text-[20px] text-white leading-none tabular-nums">{nodesPresent}</span>
-          <span className="text-white/45">/ 21 inboxes</span>
+          <span className="text-white/45">/ {N_MAILBOXES} inboxes</span>
         </div>
       </div>
 
@@ -363,12 +360,10 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
 
       {L && (
         <>
-          {/* 21 mailbox nodes — real Gmail / Outlook square marks */}
+          {/* 24 mailbox nodes, all Google Workspace: it is the only kind we send from */}
           {L.nodes.map((n, i) => {
             const a = clamp01((dt - nodeAppear(i)) / T.nodesDur);
             if (a <= 0) return null;
-            const cluster = Math.floor(i / PER_DOMAIN);
-            const outlook = providerIsOutlook(cluster);
             const ev = EVENTS.find((e) => e.node === i && dt - e.t >= 0 && dt - e.t < EVENT_LIFE);
             return (
               <div
@@ -384,12 +379,7 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
                     boxShadow: ev ? `0 0 0 2px ${ev.kind === "replied" ? "rgba(124,92,255,0.7)" : "rgba(255,90,77,0.7)"}, 0 2px 8px rgba(0,0,0,0.5)` : "0 2px 8px rgba(0,0,0,0.5)",
                   }}
                 >
-                  {outlook ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src="/logos/outlook.png" alt="Outlook" width={12} height={12} style={{ width: 12, height: 12 }} className="object-contain" />
-                  ) : (
-                    <GmailMark size={12} />
-                  )}
+                  <GmailMark size={12} />
                 </span>
               </div>
             );
@@ -398,7 +388,7 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
           {/* inline labels (text + animated number) */}
           <Callout
             x={px(L.field.cx, L.w)}
-            y={px(L.field.cy + L.field.ry + L.h * 0.04, L.h)}
+            y={px(L.field.cy, L.h)}
             anchor="center"
             tone="accent"
             label="inbox-to-inbox warm-up"
@@ -409,10 +399,10 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
           />
           <Callout
             x={px(L.field.cx - L.field.rx - L.w * 0.012, L.w)}
-            y={px(L.field.cy, L.h)}
+            y={px(L.field.cy + L.h * 0.073, L.h)}
             anchor="right"
             tone="violet"
-            label="Reputation"
+            label="Warm-up score"
             value={`${reputation}/100`}
             stem={{ dir: "right", len: 24 }}
             appear={seg(dt, T.repStart, T.repStart + 0.9)}
@@ -425,7 +415,7 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
             style={{ left: px(L.field.cx, L.w), top: px(L.h * 0.225, L.h), transform: "translate(-50%,-50%)", opacity: clamp01((dt - T.readyAt) / 0.5) }}
           >
             <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/45 px-3.5 py-1.5 text-[11px] font-mono text-accent shadow-[0_6px_22px_rgba(255,90,77,0.16)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> 14 days completed · ready to launch
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> 14 days done · ready to send
             </span>
           </div>
         </>
@@ -442,16 +432,15 @@ export default function WarmupScreen({ businessName, slug, deckHandleRef, onDone
 }
 
 /** Daily send-volume ramp: warm-up raises volume gradually (never a spike), one
-    bar per day, lighting up as the 14-day counter climbs toward live cadence. */
+    bar per day, lighting up as the 14-day counter climbs. */
 function VolumeRamp({ day, appear }: { day: number; appear: number }) {
   const a = clamp01(appear);
   if (a <= 0) return null;
   const DAYS = 14;
-  const vol = Math.round(lerp(3, 22, Math.min(day, DAYS) / DAYS)); // per inbox/day
   return (
-    <div className="absolute z-30" style={{ left: "3.5%", top: "82%", transform: "translateY(-50%)", opacity: a }}>
+    <div className="absolute z-30" style={{ left: "3.5%", top: "87%", transform: "translateY(-50%)", opacity: a }}>
       <div className="rounded-xl glass px-3.5 py-3 w-[230px]">
-        <div className="text-[9px] font-mono uppercase tracking-[0.16em] text-accent/80 mb-2">Send volume · ramps daily</div>
+        <div className="text-[9px] font-mono uppercase tracking-[0.16em] text-accent/80 mb-2">Warm-up emails per day</div>
         <div className="flex items-end gap-[3px] h-[34px]">
           {Array.from({ length: DAYS }).map((_, i) => {
             const target = lerp(0.28, 1, i / (DAYS - 1));
@@ -466,8 +455,8 @@ function VolumeRamp({ day, appear }: { day: number; appear: number }) {
           })}
         </div>
         <div className="flex items-center justify-between mt-1.5 text-[9.5px] font-mono">
-          <span className="text-white/40">~3 → ~22 / inbox · day</span>
-          <span className="text-accent tabular-nums">{vol}/day</span>
+          <span className="text-white/40">never a sudden jump</span>
+          <span className="text-accent tabular-nums">day {day}</span>
         </div>
       </div>
     </div>

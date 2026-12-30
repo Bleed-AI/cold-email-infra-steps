@@ -16,25 +16,24 @@ import {
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
 
-/** Sprint = 6–8 parallel campaigns, one per segment. Segments are a deliberate
- *  mix of buying SIGNALS (funding/hiring/launches — active intent), VERTICALS
- *  (industry), and ROLES (persona). Winners scale, others rest.
- *  Swap this array to change the shown segments — everything else is derived. */
+/** SMALL TESTS: the list is split into groups and each group gets its own email.
+ *  Whoever gets real interest gets more, the rest stop. Example data; `interest`
+ *  is 0 to 5 lights on purpose, never a reply count: most replies come from
+ *  nobody you can sell to, and a number here would read as a promise.
+ *  Swap this array to change the groups, everything else is derived. */
 type Outcome = "winner" | "runner" | "rest";
 type Category = "signal" | "vertical" | "role";
-type Campaign = { category: Category; segment: string; angle: string; outcome: Outcome; replies: number };
+type Campaign = { category: Category; segment: string; angle: string; outcome: Outcome; interest: number };
 const CAMPAIGNS: Campaign[] = [
-  { category: "signal",   segment: "Recently funded (30d)",   angle: "Where new capital lands",       outcome: "winner", replies: 51 },
-  { category: "vertical", segment: "SaaS · Series A",          angle: "New funding, new priorities",   outcome: "winner", replies: 47 },
-  { category: "signal",   segment: "Hiring BDRs",              angle: "Skip 6 months of ramp",         outcome: "winner", replies: 42 },
-  { category: "role",     segment: "VP Sales · Mid-market",    angle: "Predictable pipeline",          outcome: "runner", replies: 33 },
-  { category: "vertical", segment: "Shopify Plus",             angle: "Break the DTC ceiling",         outcome: "runner", replies: 31 },
-  { category: "signal",   segment: "Product Hunt (60d)",       angle: "First 100 customers",           outcome: "runner", replies: 28 },
-  { category: "role",     segment: "Founders · Bootstrapped",  angle: "Every hour matters",            outcome: "rest",   replies: 11 },
-  { category: "vertical", segment: "Agencies · 10–50",         angle: "Get your team's hours back",    outcome: "rest",   replies: 8  },
+  { category: "signal",   segment: "Hiring their first rep",  angle: "Fill the calendar while you hire", outcome: "winner", interest: 5 },
+  { category: "role",     segment: "Founders who still sell", angle: "Get your evenings back",         outcome: "winner", interest: 4 },
+  { category: "vertical", segment: "Software, 10 to 50 people", angle: "Fewer calls that go nowhere",   outcome: "runner", interest: 3 },
+  { category: "vertical", segment: "Agencies, 10 to 50 people", angle: "More of your best client",      outcome: "runner", interest: 2 },
+  { category: "role",     segment: "Heads of sales",          angle: "A steadier month",               outcome: "rest",   interest: 1 },
+  { category: "signal",   segment: "Just raised money",       angle: "New money, new targets",         outcome: "rest",   interest: 0 },
 ];
+const MAX_INTEREST = 5;
 const N = CAMPAIGNS.length;
-const N_SIGNALS = CAMPAIGNS.filter((c) => c.category === "signal").length;
 
 // ── beat timeline (seconds) ──
 const T = {
@@ -72,13 +71,13 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Split into 6–8 best-fit segments", detail: <p>We break {businessName}&apos;s list into a deliberate mix of <span className="text-white/80">verticals</span> (industry), <span className="text-white/80">roles</span> (persona), and <span className="text-white/80">buying signals</span> (active intent), so each campaign speaks to one type of buyer.</p> },
-      { n: "02", title: "Signals catch buyers early", detail: <p>Recently funded, a BDR hire, a Product Hunt launch: these are companies actively spending right now. Signal-based segments consistently reply first.</p> },
-      { n: "03", title: "One campaign per segment", detail: <p>Every segment gets its own angle, offer and channel mix (email, LinkedIn and direct mail), never one message duct-taped across the whole list.</p> },
-      { n: "04", title: "All 6–8 send in parallel", detail: <p>Every experiment runs at the same time. No favorites, real replies pick the winners.</p> },
-      { n: "05", title: "Winners scale · losers rest", detail: <p>Top 2–3 campaigns double their volume. Underperformers pause and get rewritten. Every week we compound what&apos;s working.</p> },
+      { n: "01", title: "Your list, in a few groups", detail: <p>We split it by <span className="text-white/80">industry</span>, by <span className="text-white/80">job title</span> and by <span className="text-white/80">what just changed</span> at the company. How many groups depends on your plan, this is an example.</p> },
+      { n: "02", title: "Each group gets its own email", detail: <p>A founder who still sells and a head of sales don&apos;t lose sleep over the same thing. So they don&apos;t get the same email.</p> },
+      { n: "03", title: "They run side by side", detail: <p>Same weeks, same care. Your market picks, not our taste.</p> },
+      { n: "04", title: "We count interest, not replies", detail: <p>Most replies to cold email are away notes, people who left, or a no. We throw those out before we compare anything.</p> },
+      { n: "05", title: "More of what works", detail: <p>The groups that bite get more people. The ones that don&apos;t, stop, and we try another reason. If nothing bites, we change the market or the offer.</p> },
     ],
-    [businessName]
+    []
   );
 
   const cardAppear = (i: number) => T.cardStart + i * T.cardStagger;
@@ -249,12 +248,6 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
     for (let i = 0; i < N; i++) if (dt >= cardAppear(i)) c++;
     return c;
   })();
-  const totalReplies = (() => {
-    const ramp = easeOut(clamp01((dt - T.livesStart) / (T.livesEnd - T.livesStart)));
-    return Math.round(
-      CAMPAIGNS.reduce((s, c) => s + c.replies, 0) * ramp
-    );
-  })();
   const activeNarration =
     dt >= T.fadeAt ? 5
     : dt >= T.livesEnd ? 4
@@ -277,12 +270,12 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
 
       {/* narration rail */}
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 05 · Sprint · 6–8 campaigns in parallel</>}
+        eyebrow={<><span className="dot" /> Step 05 · Small tests</>}
         headline={
           <>
-            <span className="text-gradient">We don&apos;t run one campaign.</span>
+            <span className="text-gradient">We don&apos;t bet on one email.</span>
             <br />
-            <span className="text-gradient-accent">Six to eight, in parallel.</span>
+            <span className="text-gradient-accent">A few small tests instead.</span>
           </>
         }
         steps={steps}
@@ -291,18 +284,10 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
       />
 
       {/* top-right animated status */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2">
+      <div className="absolute top-9 right-9 z-30 hidden min-[1720px]:flex items-center gap-2">
         <div className="flex items-center gap-2 chip">
           <span className="font-display text-[20px] text-white leading-none tabular-nums">{cardsPresent}</span>
-          <span className="text-white/45">/ {N} campaigns</span>
-        </div>
-        <div className="flex items-center gap-1.5 chip">
-          <span
-            className="w-1.5 h-1.5 rounded-full"
-            style={{ background: "#ff5a4d", boxShadow: "0 0 8px #ff5a4d" }}
-          />
-          <span className="text-white/85 tabular-nums">{N_SIGNALS}</span>
-          <span className="text-white/45">signals</span>
+          <span className="text-white/45">/ {N} groups · example</span>
         </div>
       </div>
 
@@ -321,13 +306,13 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
             <div className="flex flex-col items-center gap-1.5">
               <div className="inline-flex items-center gap-1.5 rounded-lg bg-accent/12 border border-accent/45 px-3 py-2 backdrop-blur-sm">
                 <span className="w-2 h-2 rounded-full bg-accent shadow-[0_0_10px_#ff5a4d]" />
-                <span className="font-mono text-[11.5px] text-white whitespace-nowrap">Your qualified list</span>
+                <span className="font-mono text-[11.5px] text-white whitespace-nowrap">Your list</span>
               </div>
-              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/70">split into segments</span>
+              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/70">split into groups</span>
             </div>
           </div>
 
-          {/* 6–8 campaign cards */}
+          {/* one card per group */}
           {CAMPAIGNS.map((c, i) => {
             const a = clamp01((dt - cardAppear(i)) / T.cardDur);
             if (a <= 0) return null;
@@ -339,9 +324,9 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
             const rest = decided && oc === "rest";
             const dim = faded && rest ? 0.42 : 1;
 
-            // live-reply count for THIS card
+            // lights that have come on for THIS card
             const cRamp = easeOut(clamp01((dt - T.livesStart) / (T.livesEnd - T.livesStart)));
-            const cReplies = Math.round(c.replies * cRamp);
+            const lit = Math.round(c.interest * cRamp);
 
             return (
               <div
@@ -389,7 +374,7 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
                             : "text-white/45",
                         ].join(" ")}
                       >
-                        {c.category === "signal" ? "● signal" : c.category === "vertical" ? "vertical" : "role"}
+                        {c.category === "signal" ? "● something changed" : c.category === "vertical" ? "industry" : "job title"}
                       </span>
                     </span>
                     <span className="font-mono text-[11px] text-white whitespace-nowrap leading-tight">
@@ -402,22 +387,24 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
                       className="mt-1 inline-flex items-center gap-1 text-[9.5px] font-mono transition-opacity"
                       style={{ opacity: clamp01((dt - T.livesStart) / 0.6) }}
                     >
-                      <span
-                        className={
-                          winner ? "text-accent" : runner ? "text-violet-glow" : "text-white/45"
-                        }
-                      >
-                        {cReplies}
+                      <span className="inline-flex items-center gap-[3px]" aria-hidden>
+                        {Array.from({ length: MAX_INTEREST }, (_, k) => (
+                          <span
+                            key={k}
+                            className="w-[5px] h-[5px] rounded-full transition-colors duration-300"
+                            style={{ background: k < lit ? (runner ? "#7c5cff" : "#ff5a4d") : "rgba(255,255,255,0.14)" }}
+                          />
+                        ))}
                       </span>
-                      <span className="text-white/40">replies</span>
+                      <span className="text-white/40">{c.interest === 0 && decided ? "nobody" : "interested"}</span>
                       {winner && faded && (
                         <span className="ml-1.5 px-1.5 py-[1px] rounded-full text-[8px] uppercase tracking-[0.14em] bg-accent/15 border border-accent/45 text-accent">
-                          scaling
+                          gets more
                         </span>
                       )}
                       {rest && faded && (
                         <span className="ml-1.5 px-1.5 py-[1px] rounded-full text-[8px] uppercase tracking-[0.14em] bg-white/[0.05] border border-white/15 text-white/45">
-                          resting
+                          stopped
                         </span>
                       )}
                     </span>
@@ -433,8 +420,8 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
             y={px(L.h * 0.15, L.h)}
             anchor="center"
             tone="accent"
-            label="6 to 8 experiments"
-            sub="verticals · roles · buying signals"
+            label="one list, a few groups"
+            sub="by industry · by job title · by what changed"
             appear={seg(dt, T.cardStart + 0.4, T.cardStart + 1.2)}
             reduced={reduce}
             className="[&_*]:!normal-case"
@@ -444,7 +431,7 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
             y={px(L.h * 0.86, L.h)}
             anchor="center"
             tone="violet"
-            label="Replies pick the winners"
+            label="Interest decides, not reply counts"
             appear={seg(dt, T.livesStart, T.livesStart + 0.8)}
             reduced={reduce}
             className="[&_*]:!normal-case"
@@ -454,15 +441,15 @@ export default function SprintScreen({ businessName, deckHandleRef, onDone }: Sc
           <div
             className="absolute z-30"
             style={{
-              left: px(L.hub.x + (L.cards[0].x - L.hub.x) * 0.5, L.w),
-              top: px(L.h * 0.075, L.h),
+              left: px(L.hub.x + (L.cards[0].x - L.hub.x) * 0.24, L.w),
+              top: px(L.h * 0.27, L.h),
               transform: "translate(-50%,-50%)",
               opacity: clamp01((dt - T.decisionAt) / 0.6),
             }}
           >
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/45 px-3.5 py-1.5 text-[11px] font-mono text-accent shadow-[0_6px_22px_rgba(255,90,77,0.16)]">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-accent/15 border border-accent/45 px-3.5 py-1.5 text-[11px] font-mono text-accent shadow-[0_6px_22px_rgba(255,90,77,0.16)]">
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              3 winners identified · scaling now
+              2 groups get more · 2 stop
             </span>
           </div>
         </>

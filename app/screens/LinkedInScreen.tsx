@@ -15,25 +15,20 @@ import {
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 
 /**
- * LinkedIn outreach — the full picture, for clients who don't understand what
- * "LinkedIn outreach" means. Three ideas the earlier version missed are now on
- * screen, not just implied:
- *   1. WHY LinkedIn — email can't reach everyone (~1 in 5 have no findable
- *      email); LinkedIn is a separate pipe that reaches them. → the reach bar.
- *   2. It's SAFE — real profiles, well under LinkedIn's limits. → trust chip.
- *   3. Real IDENTITY + your APPROVAL — a real rep ("works with you"), never
- *      pretending to be you, and you sign off on every message. → trust chips.
- * Same buyer we email, second channel. Built on the shared scrub-clock engine.
+ * LINKEDIN — the second way in, to the same buyers. Agrees with the outbound
+ * page: it goes out from the client's OWN profile, starts in week two and is
+ * built up week by week, the client says yes to the names and the note first,
+ * any answer cancels what is still waiting, and a person (not Penn) replies.
  */
 
 type StepKind = "list" | "connect" | "message" | "reply" | "chat";
 type Step = { key: string; label: string; sub: string; kind: StepKind };
 const STEPS: Step[] = [
-  { key: "list",     label: "Ranked buyer list",  sub: "in priority order",        kind: "list" },
-  { key: "connect",  label: "Connection request", sub: "hand-written, per person", kind: "connect" },
-  { key: "followup", label: "Follow-up sequence", sub: "spaced over the week",     kind: "message" },
-  { key: "human",    label: "Reply → human",      sub: "automation stops",         kind: "reply" },
-  { key: "convo",    label: "Conversation",       sub: "~1 in 4 accept",           kind: "chat" },
+  { key: "list",     label: "The same buyers",    sub: "you say yes to the names", kind: "list" },
+  { key: "connect",  label: "A request",          sub: "day 2, with a short note", kind: "connect" },
+  { key: "followup", label: "A message",          sub: "day 7, if they accepted",  kind: "message" },
+  { key: "human",    label: "They answer",        sub: "everything else stops",    kind: "reply" },
+  { key: "convo",    label: "A person replies",   sub: "not a bot",                kind: "chat" },
 ];
 const N = STEPS.length;
 
@@ -67,12 +62,12 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Why LinkedIn: email misses people", detail: <p>Email can&apos;t reach everyone. About <span className="text-white/80">1 in 5</span> of the right buyers have no findable email, and LinkedIn is a separate pipe with no spam filter, so it reaches the people email never could.</p> },
-      { n: "02", title: "We find the right people", detail: <p>We build a ranked list of {businessName}&apos;s ideal buyers in <span className="text-white/80">priority order</span>, best-fit first. The same audience, no strangers.</p> },
-      { n: "03", title: "A personal request, from a real person", detail: <p>Every note is written by hand for that person, based on their <span className="text-white/80">actual company</span>. It comes from a <span className="text-white/80">real rep who works with you</span> (or your own profile), never anyone pretending to be you.</p> },
-      { n: "04", title: "We follow up the right way", detail: <p>Once they accept, a short sequence <span className="text-white/80">spaced over the week</span>. The moment someone replies, the automation stops and a <span className="text-white/80">human takes over</span>.</p> },
-      { n: "05", title: "We keep your account safe", detail: <p>Real profiles, well inside LinkedIn&apos;s limits (around <span className="text-white/80">150 a week, 30 a day</span>), so your account is never flagged.</p> },
-      { n: "06", title: "You approve before anything sends", detail: <p>You see the exact messages first, and nothing goes out without your sign-off. Expect around <span className="text-white/80">1 in 4</span> to accept, and a healthy share to reply.</p> },
+      { n: "01", title: "Why LinkedIn too", detail: <p>For some of the right buyers there&apos;s no email we trust. Others never open a cold one. And whoever gets your email looks you up here anyway.</p> },
+      { n: "02", title: "The same buyers", detail: <p>No second list. {businessName}&apos;s buyers from step 03, and you say <span className="text-white/80">yes or no to the names</span> before anything goes out.</p> },
+      { n: "03", title: "From your own profile", detail: <p>A connection request with a short note, from <span className="text-white/80">your profile</span> and nobody else&apos;s. You approve the wording first.</p> },
+      { n: "04", title: "Then one message", detail: <p>Only if they accept, about a week after the first email. If they answer anywhere, everything still waiting gets cancelled.</p> },
+      { n: "05", title: "Slow on purpose", detail: <p>LinkedIn starts in week two and builds up week by week, always under its weekly limit. It&apos;s your name on the account, so we don&apos;t rush it.</p> },
+      { n: "06", title: "A person answers", detail: <p>Penn answers email. On LinkedIn, a person does.</p> },
     ],
     [businessName]
   );
@@ -219,9 +214,9 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
   const px = (v: number, total: number) => `${(v / total) * 100}%`;
 
   const CHIPS: { key: string; text: string; tone: "accent" | "violet"; icon: React.ReactNode }[] = [
-    { key: "approve", tone: "violet", text: "You approve every message", icon: <CheckIcon /> },
-    { key: "safe",    tone: "accent", text: "Under LinkedIn's limits · 150/wk", icon: <ShieldIcon /> },
-    { key: "rep",     tone: "accent", text: "A real rep, never you", icon: <PersonIcon /> },
+    { key: "approve", tone: "violet", text: "You approve the names and the note", icon: <CheckIcon /> },
+    { key: "safe",    tone: "accent", text: "Under LinkedIn's weekly limit", icon: <ShieldIcon /> },
+    { key: "rep",     tone: "accent", text: "From your own profile", icon: <PersonIcon /> },
   ];
 
   return (
@@ -235,28 +230,28 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
       <canvas ref={canvasRef} className="absolute inset-0" />
 
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 08 · LinkedIn outreach · done for you</>}
-        headline={<><span className="text-gradient">LinkedIn outreach,</span><br /><span className="text-gradient-accent">done for you.</span></>}
+        eyebrow={<><span className="dot" /> Step 08 · LinkedIn</>}
+        headline={<><span className="text-gradient">The same buyers,</span><br /><span className="text-gradient-accent">a second way in.</span></>}
         steps={steps}
         activeCount={activeNarration}
         reduced={reduce}
       />
 
       {/* top-right status */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2 chip">
+      <div className="absolute top-[78px] right-9 z-30 flex items-center gap-2 chip">
         <span className="font-display text-[20px] text-white leading-none tabular-nums">{nodesPresent}</span>
         <span className="text-white/45">/ {N} steps</span>
       </div>
 
       {L && (
         <>
-          {/* WHY LinkedIn — a prominent animated figure: 10 buyers, 2 (amber)
-              have no email, LinkedIn reaches them. */}
+          {/* WHY LinkedIn: ten buyers, some (amber) with no email we trust. The
+              count is a drawing, so no share is printed. */}
           <div
             className="absolute z-20"
             style={{
               left: px(L.centerX, L.w),
-              top: px(L.h * 0.185, L.h),
+              top: px(L.h * 0.2, L.h),
               transform: `translate(-50%, ${(1 - reachEv) * -12}px) scale(${lerp(0.93, 1, reachEv)})`,
               opacity: reachEv,
               width: "min(500px, 48vw)",
@@ -270,7 +265,7 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
                 </span>
               </div>
 
-              {/* 10 buyers — the last 2 (amber) have no email */}
+              {/* 10 buyers — the last 2 (amber) have no email we trust */}
               <div className="flex items-center justify-center gap-2 mb-4">
                 {Array.from({ length: 10 }).map((_, i) => {
                   const da = clamp01((dt - (T.reachIn[0] + i * 0.07)) / 0.4);
@@ -303,9 +298,8 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
                   transform: `translateY(${(1 - clamp01(seg(dt, T.reachLine[0], T.reachLine[1]))) * 6}px)`,
                 }}
               >
-                <span className="font-display text-[22px] leading-none" style={{ color: "#f59e0b" }}>1 in 5</span>
-                <span className="text-white/60 text-[13.5px]">has no email,</span>
-                <span className="font-display text-[18px] leading-none text-accent">LinkedIn reaches them</span>
+                <span className="font-display text-[18px] leading-tight" style={{ color: "#f59e0b" }}>No email we trust?</span>
+                <span className="font-display text-[18px] leading-tight text-accent">LinkedIn still gets there.</span>
               </div>
             </div>
           </div>
@@ -345,7 +339,7 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
             );
           })}
 
-          {/* trust row — safe · real rep · you approve */}
+          {/* trust row: you approve · under the limit · your own profile */}
           <div
             className="absolute z-20 flex items-center justify-center gap-2.5 flex-wrap"
             style={{

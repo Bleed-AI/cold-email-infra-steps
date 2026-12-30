@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { ScreenProps } from "../lab/types";
-import { buildSendingDomains } from "../lib/domains";
+import { buildSendingDomains, INBOXES_PER_DOMAIN, SENDING_INBOXES } from "../lib/domains";
 import {
   useScrubClock,
   useDeckHandle,
@@ -15,12 +15,11 @@ import {
 } from "../lab/engine/useScrubClock";
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
-import { ProviderLogo, type Provider } from "../lab/engine/ProviderLogo";
+import { ProviderLogo } from "../lab/engine/ProviderLogo";
 import { buildProspects, PER_INBOX_PER_DAY } from "./prospects";
 
 const N_PROSPECTS = 7;
-const SENT_TOTAL = 312;
-const providerOf = (i: number): Provider => (i === 3 ? "outlook" : "gmail");
+const SENT_TOTAL = 312; // part way through one example day, under 24 x 30
 
 const T = {
   campaignIn: [0.2, 1.4] as [number, number],
@@ -43,7 +42,7 @@ const arriveAt = (i: number) => T.receiveStart + i * T.receivePer;
 type Pt = { x: number; y: number };
 type Layout = { w: number; h: number; hub: Pt; fleet: Pt; prospects: Pt[] };
 
-export default function SendingScreen({ businessName, slug, mainDomain, deckHandleRef, onDone }: ScreenProps) {
+export default function SendingScreen({ businessName, slug, deckHandleRef, onDone }: ScreenProps) {
   const reduce = !!useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,12 +57,12 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Campaign goes live", detail: <p>After warm-up, {businessName}&apos;s first email campaign launches in <span className="text-white/80">Instantly</span> across all 21 mailboxes. LinkedIn runs as its own channel (next section).</p> },
-      { n: "02", title: "Sent at a safe cadence", detail: <p>Around {PER_INBOX_PER_DAY} emails per inbox per day, spaced out, never a blast, so providers keep trusting your domains.</p> },
-      { n: "03", title: "Landing in the inbox", detail: <p>Because the domains are warmed and authenticated, messages land in the primary inbox, not spam.</p> },
-      { n: "04", title: "Replies land in your CRM", detail: <p>Positive replies come straight back to <span className="text-white/80">you@{mainDomain}</span> and drop into <span className="text-white/80">your CRM</span> for call &amp; SMS follow-up. Sending auto-pauses on reply, so no prospect is ever double-messaged.</p> },
+      { n: "01", title: "Week three, we go live", detail: <p>{businessName}&apos;s first emails go out through <span className="text-white/80">Instantly</span>, spread over all 24 inboxes. You&apos;ve read them first.</p> },
+      { n: "02", title: `Never more than ${PER_INBOX_PER_DAY} a day`, detail: <p>That&apos;s the most any one inbox sends, on weekdays, spaced out over the day. New ones start lower. A person could send that many, so it looks like a person did.</p> },
+      { n: "03", title: "Getting seen is its own job", detail: <p>Warm domains and short emails do most of it. Nobody can promise you the inbox, so we send test emails and look where they land.</p> },
+      { n: "04", title: "Then the answers come", detail: <p>Some are away, some say no, some say &ldquo;sure&rdquo;. <span className="text-white/80">Penn</span>, our AI agent, answers every email reply. And once somebody writes back, nothing else gets sent to them.</p> },
     ],
-    [businessName, mainDomain]
+    [businessName]
   );
 
   const computeLayout = useCallback(() => {
@@ -71,7 +70,7 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
     if (!root) return;
     const w = root.clientWidth;
     const h = root.clientHeight;
-    const prospects: Pt[] = Array.from({ length: N_PROSPECTS }, (_, i) => ({ x: w * 0.84, y: lerp(h * 0.15, h * 0.85, i / (N_PROSPECTS - 1)) }));
+    const prospects: Pt[] = Array.from({ length: N_PROSPECTS }, (_, i) => ({ x: w * 0.84, y: lerp(h * 0.18, h * 0.86, i / (N_PROSPECTS - 1)) }));
     layoutRef.current = {
       w,
       h,
@@ -130,7 +129,7 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
         }
 
         // reply sparks travel back for repliers (ambient loop)
-        if (prospects[p].replies) {
+        if (prospects[p].replies || prospects[p].away) {
           const rg = easeOut(seg(t, arrive + T.replyDelay, arrive + T.replyDelay + 0.5));
           if (rg > 0) {
             const f = phase(t, P_REPLY, p * 0.3);
@@ -201,9 +200,10 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
     for (let i = 0; i < domainNames.length; i++) if (dt >= T.fleetStart + i * T.fleetStagger) c++;
     return c;
   })();
-  const mailboxesLive = Math.min(21, fleetLive * 3); // 7 domains × 3 inboxes
+  const mailboxesLive = Math.min(SENDING_INBOXES, fleetLive * INBOXES_PER_DOMAIN); // 12 domains × 2 inboxes
   const campaignLive = dt >= T.campaignIn[1] - 0.2;
   const replyShown = (p: number) => prospects[p].replies && dt >= arriveAt(p) + T.replyDelay + 0.3;
+  const awayShown = (p: number) => prospects[p].away && dt >= arriveAt(p) + T.replyDelay + 0.3;
   const repliesSoFar = prospects.reduce((acc, _, p) => acc + (replyShown(p) ? 1 : 0), 0);
   const activeNarration = dt >= arriveAt(1) + T.replyDelay ? 4 : dt >= T.receiveStart ? 3 : dt >= T.sendStart - 0.2 ? 2 : dt >= 0.4 ? 1 : 0;
 
@@ -226,10 +226,10 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
       />
 
       {/* live "emails sent" counter */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2 chip">
+      <div className="absolute top-[78px] right-9 z-30 flex items-center gap-2 chip">
         <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_#ff5a4d] animate-pulse" />
         <span className="font-display text-[20px] text-white leading-none tabular-nums">{sent.toLocaleString()}</span>
-        <span className="text-white/45">emails sent</span>
+        <span className="text-white/45">sent today · example</span>
       </div>
 
       {L && (
@@ -253,45 +253,46 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
                 </span>
                 <div className="leading-tight min-w-0">
                   <div className="font-mono text-[13px] text-white truncate">Instantly</div>
-                  <div className="text-[10px] text-white/45 truncate">{businessName} · cold outreach</div>
+                  <div className="text-[10px] text-white/45 truncate">{businessName} · cold email</div>
                 </div>
                 <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent/15 border border-accent/40 px-2.5 py-1 text-[10px] font-mono text-accent transition-opacity" style={{ opacity: campaignLive ? 1 : 0 }}>
                   <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> LIVE
                 </span>
               </div>
               <div className="space-y-1.5 text-[12px] font-mono text-white/65">
-                <Row label="Campaign" value="Q3 · Founders" />
-                <Row label="Mailboxes" value={`${mailboxesLive} / 21`} />
+                <Row label="Campaign" value="Founders" />
+                <Row label="Inboxes" value={`${mailboxesLive} / ${SENDING_INBOXES}`} />
                 <Row label="Status" value={campaignLive ? "Sending" : "Starting…"} accent={campaignLive} />
               </div>
             </div>
           </div>
 
-          {/* sending fleet — a tidy single row of provider tiles (7 domains × 3) */}
+          {/* sending fleet — a tidy single row of provider tiles (one per domain) */}
           <div className="absolute z-20" style={{ left: px(L.fleet.x, L.w), top: px(L.fleet.y, L.h), transform: "translate(-50%,-50%)" }}>
             <div className="flex flex-col items-center gap-1.5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {domainNames.map((d, i) => {
                   const a = clamp01((dt - (T.fleetStart + i * T.fleetStagger)) / 0.4);
-                  if (a <= 0) return <span key={d} style={{ width: 22 }} />;
+                  if (a <= 0) return <span key={d} style={{ width: 18 }} />;
                   return (
                     <span key={d} style={{ opacity: a, transform: `translateY(${(1 - a) * 8}px)` }} title={d}>
-                      <ProviderLogo provider={providerOf(i)} size={22} />
+                      <ProviderLogo provider="gmail" size={18} />
                     </span>
                   );
                 })}
               </div>
-              <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-white/35">21 mailboxes · 7 domains</span>
+              <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-white/35">12 domains · 24 inboxes</span>
             </div>
           </div>
 
-          {/* ── RIGHT: prospect receive rows (kept — inbox / replied) ── */}
+          {/* ── RIGHT: prospect receive rows (sent / away / answered) ── */}
           {L.prospects.map((p, i) => {
             const arrive = arriveAt(i);
             const a = clamp01(seg(dt, arrive - 0.55, arrive + 0.1));
             if (a <= 0) return null;
             const landed = dt >= arrive + 0.45;
             const replied = replyShown(i);
+            const away = awayShown(i);
             return (
               <div
                 key={i}
@@ -310,11 +311,15 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
                     <span className="shrink-0">
                       {replied ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-violet-glow/15 border border-violet-glow/45 px-2 py-0.5 text-[9.5px] font-mono text-violet-glow">
-                          <ReplyIcon /> replied
+                          <ReplyIcon /> &ldquo;Sure&rdquo;
+                        </span>
+                      ) : away ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/20 px-2 py-0.5 text-[9.5px] font-mono text-white/60">
+                          away
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-mono transition-all" style={{ opacity: landed ? 1 : 0, background: "rgba(255,90,77,0.12)", border: "1px solid rgba(255,90,77,0.4)", color: "#ff5a4d" }}>
-                          <CheckIcon /> inbox
+                          <CheckIcon /> sent
                         </span>
                       )}
                     </span>
@@ -330,9 +335,9 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
             y={px(L.h * 0.235, L.h)}
             anchor="center"
             tone="accent"
-            label="Metered cadence"
-            value={`~${PER_INBOX_PER_DAY}`}
-            sub="per inbox / day · never a blast"
+            label="a day, at most"
+            value={PER_INBOX_PER_DAY}
+            sub="from any one inbox, Monday to Friday"
             appear={seg(dt, T.sendStart, T.sendStart + 0.9)}
             reduced={reduce}
           />
@@ -341,9 +346,9 @@ export default function SendingScreen({ businessName, slug, mainDomain, deckHand
             y={px(L.h * 0.7, L.h)}
             anchor="center"
             tone="violet"
-            label="Replies route back to you"
+            label="Penn answers this one"
             value={repliesSoFar > 0 ? repliesSoFar : undefined}
-            appear={seg(dt, arriveAt(1) + T.replyDelay, arriveAt(1) + T.replyDelay + 0.7)}
+            appear={seg(dt, arriveAt(1) + T.replyDelay + 0.3, arriveAt(1) + T.replyDelay + 1)}
             reduced={reduce}
             className="[&_*]:!normal-case"
           />

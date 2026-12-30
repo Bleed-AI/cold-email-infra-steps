@@ -12,17 +12,34 @@ export function deterministicShuffle<T>(arr: T[], seed: string): T[] {
   return result;
 }
 
+/** The sending set the outbound page shows: 12 domains, 2 inboxes each, plus
+ *  2 warm spares. All .com: that is what we buy. */
+export const SENDING_DOMAINS = 12;
+export const INBOXES_PER_DOMAIN = 2;
+export const SENDING_INBOXES = SENDING_DOMAINS * INBOXES_PER_DOMAIN;
+
 export function buildSendingDomains(slug: string): string[] {
   const s = slug || "client";
   return [
     `join${s}.com`,
-    `use${s}.co`,
-    `${s}-hq.co`,
+    `use${s}.com`,
+    `${s}-hq.com`,
     `${s}sync.com`,
-    `${s}flow.co`,
+    `${s}flow.com`,
     `try${s}.com`,
+    `get${s}.com`,
+    `${s}team.com`,
+    `go${s}.com`,
+    `with${s}.com`,
+    `hello${s}.com`,
     `${s}cloud.com`,
   ];
+}
+
+/** Spares: warmed up, not sending, ready to step in. */
+export function buildSpareDomains(slug: string): string[] {
+  const s = slug || "client";
+  return [`meet${s}.com`, `${s}now.com`];
 }
 
 export function buildResearchPool(slug: string): {
@@ -63,12 +80,9 @@ export function buildResearchPool(slug: string): {
   return { approved, rejects };
 }
 
-const FIRST_NAMES = [
-  "Mia", "Jordan", "Alex", "Sara", "Noah", "Liam", "Olivia",
-  "Ethan", "Ava", "Leo", "Maya", "Ryan", "Zoe", "Eli", "Nina",
-  "Owen", "Aria", "Theo", "Ivy", "Sam", "Lily",
-];
-const LAST_NAMES = ["Walker", "Reed", "Cole", "Brooks", "Hayes", "Wells", "Bishop"];
+/** Every inbox carries the name of ONE person on the client's team (they pick
+ *  who), written a few different ways. Jordan Avery is the example persona. */
+const HANDLES = ["jordan", "jordan.avery", "j.avery", "javery", "jordan.a", "avery.jordan"];
 
 export type Mailbox = {
   domain: string;
@@ -77,18 +91,16 @@ export type Mailbox = {
   hue: number;
 };
 
-export function buildMailboxes(domains: string[], perDomain = 3): Mailbox[] {
+export function buildMailboxes(domains: string[], perDomain = INBOXES_PER_DOMAIN): Mailbox[] {
   let idx = 0;
   return domains.flatMap((domain) =>
     Array.from({ length: perDomain }).map(() => {
-      const first = FIRST_NAMES[idx % FIRST_NAMES.length];
-      const last = LAST_NAMES[idx % LAST_NAMES.length];
-      const handle = `${first}.${last}`.toLowerCase();
+      const handle = HANDLES[idx % HANDLES.length];
       idx += 1;
       return {
         domain,
         handle: `${handle}@${domain}`,
-        name: `${first} ${last}`,
+        name: "Jordan Avery",
         hue: (idx * 47) % 360,
       };
     })

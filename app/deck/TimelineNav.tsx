@@ -75,7 +75,7 @@ function CompanyChip() {
         setValue(client.businessName);
         setEditing(true);
       }}
-      title="Click to set the company — personalizes this step"
+      title="Click to set the company, it personalizes this step"
       className="group shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-white/60 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
     >
       <BuildingIcon className="text-accent/80 group-hover:text-accent transition-colors" />

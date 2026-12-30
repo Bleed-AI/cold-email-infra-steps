@@ -16,21 +16,21 @@ import {
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 
 /**
- * SUB-SEQUENCE (Step 08) — the full "reply → sub-sequence" story shown as a
- * left-to-right timeline anyone can follow at a glance.
+ * AFTER THE REPLY (Step 09): what happens once somebody writes back, as a
+ * left-to-right timeline.
  *
- *   Cold email  →  Follow-up  →  POSITIVE REPLY  →  Auto-enrich  →  Sub-seq #1  →  Sub-seq #2  →  Meeting
- *                                     |                 |
- *                             [other agencies      [4 enrichment
- *                              stop here]           sources fan out]
+ *   Email → LinkedIn → THEY REPLY → Penn reads it → Penn answers → A hard one, HELD → Call booked
+ *                          |              |                              |
+ *                 [the rest is      [what Penn                 [Send · Adjust ·
+ *                  cancelled]        checks first]               Don't send]
  *
- * The reply moment is the visual pivot: everything on the left is normal
- * cold-outreach (any agency does that), everything on the right is what makes
- * Bleed AI different (auto re-enrich → tailored sub-sequence → booked meeting).
+ * Penn is our AI agent and answers EMAIL replies; on LinkedIn a person does.
+ * Same story, same days and same three buttons as the outbound page. The slide
+ * id stays "subseq" so old #subseq links keep working.
  */
 
 type StageType = "cold" | "reply" | "enrich" | "sub" | "meeting";
-type Channel = "linkedin" | "sms" | "call";
+type Channel = "linkedin" | "hold";
 type Stage = {
   key: string;
   type: StageType;
@@ -42,29 +42,31 @@ type Stage = {
 };
 
 const STAGES: Stage[] = [
-  { key: "e1",      type: "cold",    label: "Cold email",        sub: "initial touch",              day: "Day 0",  appearAt: 0.4 },
-  { key: "e2",      type: "cold",    label: "LinkedIn touch",    sub: "part of the sequence",       day: "Day 3",  appearAt: 1.4, channel: "linkedin" },
-  { key: "reply",   type: "reply",   label: "Positive reply",    sub: "\"What did you have in mind?\"", day: "Day 5",  appearAt: 2.7 },
-  { key: "enrich",  type: "enrich",  label: "Lands in your CRM", sub: "auto-enrich fires",          day: "+2 min", appearAt: 4.4 },
-  { key: "s1",      type: "sub",     label: "CRM: call",          sub: "team follows up",            day: "Day 6",  appearAt: 5.8, channel: "call" },
-  { key: "s2",      type: "sub",     label: "CRM: SMS",           sub: "quick nudge",                day: "Day 9",  appearAt: 6.8, channel: "sms" },
-  { key: "meeting", type: "meeting", label: "Meeting booked",     sub: "Friday · 2:00 PM",           day: "Day 12", appearAt: 8.0 },
+  { key: "e1",      type: "cold",    label: "First email",       sub: "short, about them",      day: "Day 1", appearAt: 0.4 },
+  { key: "e2",      type: "cold",    label: "LinkedIn",          sub: "request with a note",    day: "Day 2", appearAt: 1.4, channel: "linkedin" },
+  { key: "reply",   type: "reply",   label: "They reply",        sub: "\u201cSure, send it.\u201d", day: "Day 3", appearAt: 2.7 },
+  { key: "enrich",  type: "enrich",  label: "Penn reads it",     sub: "easy one or hard one?",  day: "Day 3", appearAt: 4.4 },
+  { key: "s1",      type: "sub",     label: "Penn answers",      sub: "sends what they asked",  day: "Day 3", appearAt: 5.8 },
+  { key: "s2",      type: "sub",     label: "A hard question",   sub: "held for your yes",      day: "Day 4", appearAt: 6.8, channel: "hold" },
+  { key: "meeting", type: "meeting", label: "Call booked",       sub: "Thursday \u00b7 2:30",   day: "Day 5", appearAt: 8.0 },
 ];
 const N = STAGES.length;
 
-type EnrichTool = { logo: string | null; label: string; note: string };
+type EnrichTool = { icon: "thread" | "company" | "calendar" | "rules"; label: string; note: string };
 const ENRICH_TOOLS: EnrichTool[] = [
-  { logo: "linkedin", label: "LinkedIn",  note: "recent posts" },
-  { logo: "serper",   label: "Serper",    note: "company news" },
-  { logo: "prospeo",  label: "Prospeo",   note: "role changes" },
-  { logo: "openai",   label: "OpenAI",    note: "angle rewrite" },
+  { icon: "thread",   label: "The thread",    note: "all of it" },
+  { icon: "company",  label: "Their company", note: "site and news" },
+  { icon: "calendar", label: "Your calendar", note: "free times" },
+  { icon: "rules",    label: "Your rules",    note: "what to hold" },
 ];
 
 const T = {
-  contrastAt: 3.3,            // "other agencies stop here" pill fades in below reply
-  enrichToolsStart: 4.6,      // enrichment source tools fan out from Enrich stage
+  contrastAt: 3.3,            // "the rest is cancelled" pill fades in below the reply
+  enrichToolsStart: 4.6,      // what Penn checks fans out below its stage
   enrichToolsStagger: 0.18,
-  finalStatementAt: 9.4,      // "this is where we're different" statement
+  buttonsAt: 7.4,             // your three buttons, below the held question
+  buttonsStagger: 0.22,
+  finalStatementAt: 9.4,      // "you choose" statement
 };
 const DURATION = 11.5;
 const FLOW_PERIOD = 3.2;
@@ -95,13 +97,13 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Cold sequence sends first", detail: <p>{businessName}&apos;s campaign goes out: an initial cold email, plus a LinkedIn touch. Standard so far; every agency does this part.</p> },
-      { n: "02", title: "A prospect replies", detail: <p>Someone from the list writes back with real interest. This is the moment where <span className="text-white/80">most agencies stop the automation</span> and hand it off, hoping for the best.</p> },
-      { n: "03", title: "The lead drops into your CRM", detail: <p>The reply triggers a second round of enrichment: their <span className="text-white/80">latest LinkedIn posts, news, role changes</span>. The lead lands in <span className="text-white/80">your CRM</span> (the app we build for you), fully enriched.</p> },
-      { n: "04", title: "Your CRM takes over: call & SMS", detail: <p>From the CRM, the team follows up with a <span className="text-white/80">quick call and an SMS</span>, each around something we just learned. Not templates, but a real, human follow-up that keeps momentum moving toward a meeting.</p> },
-      { n: "05", title: "Reply → booked meeting", detail: <p>Because the sub-sequence keeps the conversation warm, replies convert to calls, not drift into a &quot;maybe later.&quot; That&apos;s the piece other agencies miss.</p> },
+      { n: "01", title: "First, we write", detail: <p>An email on day 1, a LinkedIn request on day 2. One follow-up email and one LinkedIn message are waiting behind them.</p> },
+      { n: "02", title: "They answer, the rest stops", detail: <p>The moment somebody writes back, everything still waiting is cancelled. From here it&apos;s a conversation.</p> },
+      { n: "03", title: "Penn reads it", detail: <p>Penn is our AI agent, on day and night. Before it writes a word it reads the whole thread, looks at their company and checks <span className="text-white/80">your calendar</span>.</p> },
+      { n: "04", title: "Easy ones answered, hard ones held", detail: <p>They want the two pages, or a time? Penn answers. &ldquo;Can you match their price?&rdquo; That&apos;s your call, so Penn writes a draft and waits: <span className="text-white/80">Send, Adjust or Don&apos;t send</span>.</p> },
+      { n: "05", title: "Until there's a call", detail: <p>If they go quiet, Penn follows up. Penn does this for every email reply. On LinkedIn, a person does.</p> },
     ],
-    [businessName]
+    []
   );
 
   const computeLayout = useCallback(() => {
@@ -118,9 +120,9 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
     const stages: Pt[] = STAGE_XS.map((f) => ({ x: canvasLeft + canvasW * f, y: timelineY }));
     // Enrichment tools fan out below the enrich stage (index 3)
     const enrichAnchorX = stages[3].x;
-    const enrichAnchorY = h * 0.72;
+    const enrichAnchorY = h * 0.7;
     const enrichTools: Pt[] = ENRICH_TOOLS.map((_, i) => ({
-      x: enrichAnchorX + (i - (ENRICH_TOOLS.length - 1) / 2) * 76,
+      x: enrichAnchorX + (i - (ENRICH_TOOLS.length - 1) / 2) * 132,
       y: enrichAnchorY,
     }));
     layoutRef.current = { w, h, timelineY, stages, enrichTools, railRight };
@@ -302,12 +304,12 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
       <canvas ref={canvasRef} className="absolute inset-0" />
 
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 09 · Sub-sequence · what most agencies skip</>}
+        eyebrow={<><span className="dot" /> Step 09 · After the reply</>}
         headline={
           <>
-            <span className="text-gradient">Reply lands.</span>
+            <span className="text-gradient">Somebody writes back.</span>
             <br />
-            <span className="text-gradient-accent">Sub-sequence fires. Meeting booked.</span>
+            <span className="text-gradient-accent">Penn takes it from there.</span>
           </>
         }
         steps={steps}
@@ -317,7 +319,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
 
       {L && (
         <>
-          {/* Phase labels above the timeline — "cold sequence" and "our sub-sequence" */}
+          {/* Phase labels above the timeline */}
           <div
             className="absolute z-20 flex items-center gap-1.5"
             style={{
@@ -327,8 +329,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
               opacity: clamp01((dt - 0.3) / 0.5),
             }}
           >
-            <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/40">Cold sequence</span>
-            <span className="text-[8.5px] font-mono text-white/25">(any agency)</span>
+            <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/40">We write first</span>
           </div>
           <div
             className="absolute z-20 flex items-center gap-1.5"
@@ -339,8 +340,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
               opacity: clamp01((dt - STAGES[3].appearAt) / 0.5),
             }}
           >
-            <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-accent">CRM follow-up</span>
-            <span className="text-[8.5px] font-mono text-accent/60">(Bleed AI)</span>
+            <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-accent">Penn, our AI agent</span>
           </div>
 
           {/* Stage cards along the timeline */}
@@ -361,7 +361,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
             );
           })}
 
-          {/* "OTHER AGENCIES STOP HERE" callout below the REPLY stage */}
+          {/* A reply cancels whatever was still waiting */}
           <div
             className="absolute z-30"
             style={{
@@ -377,14 +377,14 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
                   <path d="M6 6l12 12M6 18L18 6" stroke="rgba(255,255,255,0.55)" strokeWidth="2.4" strokeLinecap="round" />
                 </svg>
                 <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-white/60 whitespace-nowrap">
-                  other agencies stop here
+                  the rest is cancelled
                 </span>
               </div>
-              <span className="text-[8.5px] font-mono text-white/30 italic">manual hand-off · momentum lost</span>
+              <span className="text-[8.5px] font-mono text-white/40">no second email, no LinkedIn message</span>
             </div>
           </div>
 
-          {/* Enrichment tool tiles fan out from the ENRICH stage */}
+          {/* What Penn checks before it writes a word */}
           {ENRICH_TOOLS.map((tl, i) => {
             const a0 = T.enrichToolsStart + i * T.enrichToolsStagger;
             const a = clamp01((dt - a0) / 0.5);
@@ -402,29 +402,50 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
                 }}
               >
                 <div className="inline-flex items-center gap-1.5 rounded-lg bg-ink-900/85 border border-accent/30 pl-1 pr-2 py-1 backdrop-blur-sm">
-                  <ToolLogo logo={tl.logo} size={12} />
+                  <ToolIcon icon={tl.icon} />
                   <div className="flex flex-col leading-tight">
                     <span className="font-mono text-[10px] text-white whitespace-nowrap">{tl.label}</span>
-                    <span className="text-[7.5px] font-mono uppercase tracking-[0.12em] text-white/45 whitespace-nowrap">{tl.note}</span>
+                    <span className="text-[8px] font-mono uppercase tracking-[0.12em] text-white/45 whitespace-nowrap">{tl.note}</span>
                   </div>
                 </div>
               </div>
             );
           })}
 
-          {/* Final statement pill — "this is where we're different" */}
+          {/* The held question: your three buttons, same as in the real thing */}
+          <div
+            className="absolute z-30 flex items-center gap-1.5"
+            style={{ left: px(L.stages[5].x, L.w), top: px(L.timelineY + 78, L.h), transform: "translate(-50%,-50%)" }}
+          >
+            {["Send", "Adjust", "Don\u2019t send"].map((b, i) => {
+              const a = clamp01((dt - (T.buttonsAt + i * T.buttonsStagger)) / 0.4);
+              return (
+                <span
+                  key={b}
+                  className={`rounded-full border px-2.5 py-1 text-[10px] font-mono whitespace-nowrap ${
+                    i === 0 ? "bg-violet-glow/25 border-violet-glow/70 text-white" : "bg-ink-900/85 border-violet-glow/40 text-white/75"
+                  }`}
+                  style={{ opacity: a, transform: reduce ? "none" : `translateY(${(1 - easeOut(a)) * 8}px)` }}
+                >
+                  {b}
+                </span>
+              );
+            })}
+          </div>
+
+          {/* Final statement pill: you choose how much Penn does alone */}
           <div
             className="absolute z-30"
             style={{
               left: px(L.w * 0.5 + L.railRight * 0.5, L.w),
-              top: px(L.h * 0.93, L.h),
+              top: px(L.h * 0.84, L.h),
               transform: "translate(-50%,-50%)",
               opacity: clamp01((dt - T.finalStatementAt) / 0.7),
             }}
           >
             <div className="glass rounded-full border border-accent/40 px-4 py-2 shadow-[0_10px_36px_rgba(255,90,77,0.2)]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/70">
-                this is where <span className="text-accent">we&apos;re different</span> · replies become meetings, automatically
+              <span className="font-mono text-[11px] text-white/75 whitespace-nowrap">
+                <span className="text-accent">You choose:</span> Penn waits for your yes every time, or only on the hard ones
               </span>
             </div>
           </div>
@@ -557,21 +578,12 @@ function StageIcon({ type, channel }: { type: StageType; channel?: Channel }) {
       </span>
     );
   }
-  if (channel === "call") {
+  if (channel === "hold") {
     return (
       <span className={`${wrap} bg-violet-glow/15 border border-violet-glow/50 text-violet-glow`}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-          <path d="M6.5 4h3l1.2 4-2 1.2a11 11 0 0 0 5.1 5.1l1.2-2 4 1.2v3a1.5 1.5 0 0 1-1.6 1.5A15.5 15.5 0 0 1 5 6.6 1.5 1.5 0 0 1 6.5 4z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-        </svg>
-      </span>
-    );
-  }
-  if (channel === "sms") {
-    return (
-      <span className={`${wrap} bg-violet-glow/15 border border-violet-glow/50 text-violet-glow`}>
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-          <path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-          <path d="M8 10h8M8 12.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M10 9v6M14 9v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </span>
     );
@@ -626,21 +638,18 @@ function StageIcon({ type, channel }: { type: StageType; channel?: Channel }) {
   );
 }
 
-function ToolLogo({ logo, size }: { logo: string | null; size: number }) {
-  if (!logo) {
-    return (
-      <span
-        className="inline-flex items-center justify-center rounded-md bg-white/[0.08] border border-white/15 shrink-0 text-accent font-mono text-[9px]"
-        style={{ width: size + 8, height: size + 8 }}
-      >
-        ·
-      </span>
-    );
-  }
+const TOOL_PATH: Record<EnrichTool["icon"], string> = {
+  thread: "M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5",
+  company: "M4 21V5h9v16M13 10h7v11M3 21h18M7 9h3M7 13h3M16 14h1M16 17h1",
+  calendar: "M4 6h16v14H4zM4 11h16M8 3v5M16 3v5",
+  rules: "M5 7l2 2 3-4M5 16l2 2 3-4M13 8h7M13 17h7",
+};
+function ToolIcon({ icon }: { icon: EnrichTool["icon"] }) {
   return (
-    <span className="inline-flex items-center justify-center rounded-md bg-white shrink-0" style={{ width: size + 8, height: size + 8 }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/logos/${logo}.png`} alt={logo} width={size} height={size} style={{ width: size, height: size }} className="object-contain" />
+    <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-accent/12 border border-accent/40 shrink-0 text-accent">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path d={TOOL_PATH[icon]} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </span>
   );
 }

@@ -95,14 +95,13 @@ export default function VisitorIntro() {
               id="visitor-intro-title"
               className="font-display text-[22px] md:text-[26px] text-white leading-[1.15] tracking-[-0.01em]"
             >
-              You&apos;re about to see how Bleed AI runs multi-channel outreach, end to end.
+              This is how Bleed AI runs your outbound, end to end.
             </h2>
 
             <p className="mt-3 text-sm text-white/65 leading-relaxed">
-              Nothing&apos;s running right now. This is a walkthrough of how
-              we build, send, and optimize outreach on email, LinkedIn, and
-              direct mail (with call and SMS follow-up in your CRM) for
-              businesses like yours. Look around.
+              Ten steps on email and LinkedIn, from the first domain to the
+              weekly check. Nothing&apos;s running right now: the companies and
+              people are made up, so you can see the machine. Look around.
             </p>
 
             <button

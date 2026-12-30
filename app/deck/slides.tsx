@@ -25,13 +25,13 @@ export const SLIDES: SlideDef[] = [
   { id: "warmup", label: "Warm-up", kind: "one-shot-then-loop", Component: makeScreenSlide(WarmupScreen) },
   { id: "list", label: "Building the list", kind: "one-shot-then-loop", Component: makeScreenSlide(ListBuildingScreen) },
   { id: "signals", label: "Signals", kind: "one-shot-then-loop", Component: makeScreenSlide(SignalsScreen) },
-  { id: "sprint", label: "Sprint", kind: "one-shot-then-loop", Component: makeScreenSlide(SprintScreen) },
+  { id: "sprint", label: "Small tests", kind: "one-shot-then-loop", Component: makeScreenSlide(SprintScreen) },
   { id: "copy", label: "AI copy", kind: "one-shot-then-loop", Component: makeScreenSlide(CopyScreen) },
   { id: "sending", label: "Live sending", kind: "one-shot-then-loop", Component: makeScreenSlide(SendingScreen) },
-  { id: "linkedin", label: "LinkedIn outreach", kind: "one-shot-then-loop", Component: makeScreenSlide(LinkedInScreen) },
-  { id: "subseq", label: "Sub-sequence", kind: "one-shot-then-loop", Component: makeScreenSlide(SubSequenceScreen) },
+  { id: "linkedin", label: "LinkedIn", kind: "one-shot-then-loop", Component: makeScreenSlide(LinkedInScreen) },
+  { id: "subseq", label: "After the reply", kind: "one-shot-then-loop", Component: makeScreenSlide(SubSequenceScreen) },
   // TEMP HIDDEN — Weekly Wins slide is kept in code but excluded from the deck.
   // To bring it back, un-comment the line below.
   // { id: "wow", label: "Weekly wins", kind: "one-shot-then-loop", Component: makeScreenSlide(WeeklyWinsScreen) },
-  { id: "monitoring", label: "Monitoring", kind: "one-shot-then-loop", Component: makeScreenSlide(MonitoringScreen) },
+  { id: "monitoring", label: "Weekly check", kind: "one-shot-then-loop", Component: makeScreenSlide(MonitoringScreen) },
 ];

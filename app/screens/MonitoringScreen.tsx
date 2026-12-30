@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { ScreenProps } from "../lab/types";
-import { buildSendingDomains, buildMailboxes } from "../lib/domains";
+import { buildSendingDomains, buildSpareDomains, buildMailboxes, INBOXES_PER_DOMAIN, SENDING_INBOXES } from "../lib/domains";
 import {
   useScrubClock,
   useDeckHandle,
@@ -16,8 +16,8 @@ import {
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 
 // ── beat timeline (seconds) ──
-// A/B testing lives on the Weekly Wins slide (Step 09). This slide is pure
-// infrastructure health — deliverability → per-mailbox → domains → campaigns.
+// The weekly check: where test emails land → every inbox → the domains, with a
+// tired one swapped for a warm spare → what next week looks like.
 const T = {
   gaugeStart: 0.4,
   gaugeDur: 2.6,
@@ -25,16 +25,23 @@ const T = {
   ringStagger: 0.05,
   ringDur: 0.6,
   domainStart: 4.4,
-  domainStagger: 0.18,
-  campStart: 6.4,
+  domainStagger: 0.1,
+  swapAt: 6.6, // the weak domain rests, a spare steps in
+  campStart: 7.2,
   campStagger: 0.45,
   campBarDur: 3.0,
 };
-const DURATION = 10.4;
+const DURATION = 11.2;
 const BASE = 3.6; // ambient period (canvas glow + packets)
 
-const N_RINGS = 21;
-const DELIVERABILITY = 98;
+const N_RINGS = SENDING_INBOXES; // 24
+
+// OUR OWN inbox placement test, 1 September 2026: the same pitch at 54 and at
+// 173 words. Same numbers as the outbound page (Machine.tsx, LEN).
+const PLACEMENT = { gmail: 92.6, microsoft: 85.2, microsoftLong: 0 };
+
+/** Which of the 12 domains gets rested in the example. */
+const RESTING = 4;
 
 type Campaign = { name: string; target: number; start: number };
 
@@ -49,41 +56,45 @@ export default function MonitoringScreen({ businessName, slug, deckHandleRef, on
   const [dt, setDt] = useState(0);
 
   const domainNames = useMemo(() => buildSendingDomains(slug), [slug]);
-  const mailboxes = useMemo(() => buildMailboxes(domainNames, 3), [domainNames]);
+  const mailboxes = useMemo(() => buildMailboxes(domainNames, INBOXES_PER_DOMAIN), [domainNames]);
 
   const rings = useMemo(() => {
-    const dipIdx = new Set([4, 13]);
-    const pausedIdx = 9;
+    const dipIdx = new Set([4, 20]);
+    // both inboxes of the domain that rests below
+    const pausedIdx = new Set([RESTING * INBOXES_PER_DOMAIN, RESTING * INBOXES_PER_DOMAIN + 1]);
     return Array.from({ length: N_RINGS }, (_, i) => ({
       i,
       handle: mailboxes[i]?.handle ?? `inbox-${i}`,
       appear: T.ringsStart + i * T.ringStagger,
       dips: dipIdx.has(i),
-      paused: i === pausedIdx,
+      paused: pausedIdx.has(i),
     }));
   }, [mailboxes]);
 
-  // domain reputation (deterministic, all healthy)
+  // 12 sending + 2 spares. Bars are an example and carry no number.
   const domains = useMemo(
-    () => domainNames.map((d, i) => ({ name: d, score: [98, 97, 99, 96, 98, 95, 97][i] ?? 97 })),
-    [domainNames]
+    () => [
+      ...domainNames.map((d, i) => ({ name: d, health: i === RESTING ? 42 : [96, 91, 98, 88, 94, 90, 97, 92, 95, 89, 93, 96][i] ?? 92, spare: false, resting: i === RESTING })),
+      ...buildSpareDomains(slug).map((d) => ({ name: d, health: 97, spare: true, resting: false })),
+    ],
+    [domainNames, slug]
   );
 
   const campaigns: Campaign[] = useMemo(
     () => [
-      { name: `${businessName} · Founders Q3`, target: 0.74, start: T.campStart },
-      { name: `${businessName} · Ops leaders`, target: 0.52, start: T.campStart + T.campStagger },
-      { name: `${businessName} · Re-engage`, target: 0.31, start: T.campStart + T.campStagger * 2 },
+      { name: `${businessName} · Founders`, target: 0.74, start: T.campStart },
+      { name: `${businessName} · Heads of sales`, target: 0.52, start: T.campStart + T.campStagger },
+      { name: `${businessName} · Old leads`, target: 0.31, start: T.campStart + T.campStagger * 2 },
     ],
     [businessName]
   );
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Every channel watched in real time", detail: <p>Every send, open, reply and bounce is tracked across email, LinkedIn and direct mail (plus call &amp; SMS follow-up in your CRM). The moment a metric drifts, the system flags it.</p> },
-      { n: "02", title: "Per-mailbox health, 24/7", detail: <p>Every one of {businessName}&apos;s mailboxes is scored on its own reputation. If one dips, it&apos;s pulled and rested before it can drag the others down.</p> },
-      { n: "03", title: "Domain reputation & blacklists", detail: <p>Each sending domain is checked against blacklists and reputation feeds continuously, so a problem domain is caught early, not after a whole campaign burns.</p> },
-      { n: "04", title: "Auto-heal · quiet, weak inboxes rest", detail: <p>Weak inboxes rest, warm replacements rotate in, campaigns keep sending. The infrastructure looks after itself so {businessName}&apos;s email, LinkedIn and direct-mail outreach stays evergreen.</p> },
+      { n: "01", title: "Where do the emails land?", detail: <p>A sent email isn&apos;t a seen one. So we send test emails to inboxes we can open, and look: inbox or spam.</p> },
+      { n: "02", title: "Every inbox gets a score", detail: <p>If one of {businessName}&apos;s inboxes drops under <span className="text-white/80">98 out of 100</span>, it comes out and rests before it pulls the others down.</p> },
+      { n: "03", title: "Domains get swapped, not saved", detail: <p>We compare them with each other. The weak one rests and <span className="text-white/80">a warm spare steps in the same day</span>. Bounces at 3%, or a place on a blocklist, and it&apos;s out at once.</p> },
+      { n: "04", title: "Then we pick next week", detail: <p>The group with real interest gets more people, the flat one stops. You hear what came back, counted in people, on your call and in a report.</p> },
     ],
     [businessName]
   );
@@ -192,7 +203,8 @@ export default function MonitoringScreen({ businessName, slug, deckHandleRef, on
 
   const activeNarration = dt >= T.campStart ? 4 : dt >= T.domainStart ? 3 : dt >= T.ringsStart ? 2 : dt >= T.gaugeStart ? 1 : 0;
   const ringsLive = rings.filter((r) => dt >= r.appear).length;
-  const deliverNow = Math.round(lerp(0, DELIVERABILITY, easeOut(seg(dt, T.gaugeStart, T.gaugeStart + T.gaugeDur))));
+  const landed = easeOut(seg(dt, T.gaugeStart, T.gaugeStart + T.gaugeDur));
+  const pct = (v: number) => `${(v * landed).toFixed(1)}%`;
   const campsLive = campaigns.filter((c) => dt >= c.start).length;
 
   return (
@@ -203,75 +215,69 @@ export default function MonitoringScreen({ businessName, slug, deckHandleRef, on
       <canvas ref={canvasRef} className="absolute inset-0" />
 
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 10 · Monitoring · always-on health</>}
-        headline={<><span className="text-gradient">The infrastructure</span><br /><span className="text-gradient-accent">looks after itself.</span></>}
+        eyebrow={<><span className="dot" /> Step 10 · Weekly check</>}
+        headline={<><span className="text-gradient">Every week</span><br /><span className="text-gradient-accent">we check the machine.</span></>}
         steps={steps}
         activeCount={activeNarration}
         reduced={reduce}
       />
 
-      {/* live "optimizing" pulse */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2 chip">
-        <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_#ff5a4d] animate-pulse" />
-        <span className="text-[12px] font-mono text-accent uppercase tracking-[0.14em]">optimizing · live</span>
-      </div>
-
       {/* DASHBOARD (right ~66%) */}
       <div className="absolute inset-0 z-20 pointer-events-none">
         <div className="absolute top-0 bottom-0 right-0 flex flex-col gap-3 px-6 md:px-8 pt-[60px] pb-[74px]" style={{ left: "min(34%, 440px)" }}>
-          {/* row 1: deliverability — the top-of-mind health signal, full width */}
+          {/* row 1: where our test emails land, full width */}
           <div style={{ flex: "0.85 1 0%", minHeight: 0 }}>
             <RegionCard appear={seg(dt, T.gaugeStart - 0.2, T.gaugeStart + 0.4)} reduced={reduce}>
-              <RegionHead kicker="Deliverability" title="Landing in the inbox" live={dt > T.gaugeStart + 0.5} />
+              <RegionHead kicker="Inbox test" title="Where do the emails land?" badge="our own test" live={dt > T.gaugeStart + 0.5} />
               <div className="mt-2 flex items-center gap-6">
-                <Gauge value={deliverNow} appear={seg(dt, T.gaugeStart - 0.2, T.gaugeStart + 0.4)} />
+                <Gauge value={PLACEMENT.gmail * landed} appear={seg(dt, T.gaugeStart - 0.2, T.gaugeStart + 0.4)} />
                 <div className="flex-1 min-w-0">
                   <Heartbeat />
                   <div className="mt-2 text-[11px] font-mono text-white/45 leading-relaxed max-w-[520px]">
-                    Inbox placement, opens, replies and spam-rate tracked in real time, every send checked as it lands, so a drift is caught instantly.
+                    We send test emails to inboxes we can open, and count. These are our own numbers for a 54 word email, 1 September 2026. The 173 word version of it reached no Microsoft inbox at all.
                   </div>
                 </div>
                 <div className="hidden lg:flex flex-col gap-2 shrink-0 border-l border-white/8 pl-6">
-                  <StatMini label="Inbox placement" value={`${deliverNow}%`} tone="accent" />
-                  <StatMini label="Bounces" value="< 1%" tone="muted" />
-                  <StatMini label="Complaints" value="0.02%" tone="muted" />
+                  <StatMini label="Gmail, 54 words" value={pct(PLACEMENT.gmail)} tone="accent" />
+                  <StatMini label="Microsoft, 54 words" value={pct(PLACEMENT.microsoft)} tone="accent" />
+                  <StatMini label="Microsoft, 173 words" value={`${PLACEMENT.microsoftLong}%`} tone="muted" />
                 </div>
               </div>
             </RegionCard>
           </div>
 
-          {/* row 2: mailbox health + domain reputation */}
+          {/* row 2: every inbox + the domains, spares included */}
           <RegionCard appear={seg(dt, T.ringsStart - 0.2, T.ringsStart + 0.4)} reduced={reduce} style={{ flex: "1 1 0%", minHeight: 0 }}>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] gap-5 h-full">
+            <div className="grid grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-5 h-full">
               <div className="min-w-0">
-                <RegionHead kicker="Mailbox health" title="Every mailbox monitored" live={dt > T.ringsStart + 0.6} />
-                <div className="mt-3 grid grid-cols-7 gap-x-2 gap-y-2">
+                <RegionHead kicker="Inboxes" title="Every inbox gets a score" live={dt > T.ringsStart + 0.6} />
+                <div className="mt-4 grid grid-cols-6 gap-x-2 gap-y-3">
                   {rings.map((r) => <HealthRing key={r.i} ring={r} dt={dt} />)}
                 </div>
                 <div className="mt-2.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-[0.14em]">
-                  <span className="text-white/35 tabular-nums">{ringsLive}/21 inboxes</span>
+                  <span className="text-white/35 tabular-nums">{ringsLive}/{N_RINGS} inboxes</span>
                   <span className="inline-flex items-center gap-2">
                     <LegendDot color="#ff5a4d" label="healthy" />
-                    <LegendDot color="#facc6b" label="dip" />
-                    <LegendDot color="#5b6472" label="rested" />
+                    <LegendDot color="#facc6b" label="watching" />
+                    <LegendDot color="#5b6472" label="resting" />
                   </span>
                 </div>
               </div>
               <div className="min-w-0 border-l border-white/8 pl-5">
-                <RegionHead kicker="Domain monitoring" title="Reputation & blacklists" live={dt > T.domainStart + 0.6} />
-                <div className="mt-3 space-y-1.5">
+                <RegionHead kicker="Domains" title="A tired one rests, a spare steps in" live={dt > T.domainStart + 0.6} />
+                <div className="mt-3 grid grid-flow-col grid-rows-7 gap-x-5 gap-y-2">
                   {domains.map((d, i) => (
-                    <DomainRow key={d.name} name={d.name} score={d.score} appear={clamp01(seg(dt, T.domainStart + i * T.domainStagger, T.domainStart + i * T.domainStagger + 0.5))} />
+                    <DomainRow key={d.name} name={d.name} health={d.health} state={d.resting && dt >= T.swapAt ? "resting" : d.spare ? (i === domainNames.length && dt >= T.swapAt + 0.5 ? "stepped in" : "spare") : "sending"} appear={clamp01(seg(dt, T.domainStart + i * T.domainStagger, T.domainStart + i * T.domainStagger + 0.5))} />
                   ))}
                 </div>
               </div>
             </div>
           </RegionCard>
 
-          {/* row 3: parallel campaigns */}
+          {/* row 3: next week */}
           <RegionCard appear={seg(dt, T.campStart - 0.2, T.campStart + 0.4)} reduced={reduce} className="shrink-0">
             <div className="flex items-center justify-between">
-              <RegionHead kicker="Parallel campaigns" title="The pipeline never goes cold" live={campsLive > 0} inline />
+              <RegionHead kicker="Next week" title="More of what gets interest" live={campsLive > 0} inline />
               <span className="inline-flex items-center gap-1.5 chip !py-1">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logos/instantly.png" alt="" width={13} height={13} style={{ width: 13, height: 13 }} className="object-contain" /> Instantly
@@ -320,16 +326,19 @@ function StatMini({ label, value, tone }: { label: string; value: string; tone: 
   );
 }
 
-function DomainRow({ name, score, appear }: { name: string; score: number; appear: number }) {
+type DomainState = "sending" | "resting" | "spare" | "stepped in";
+function DomainRow({ name, health, state, appear }: { name: string; health: number; state: DomainState; appear: number }) {
   const a = clamp01(appear);
+  const on = state === "sending" || state === "stepped in";
+  const color = state === "resting" ? "#5b6472" : state === "spare" ? "#7c5cff" : "#ff5a4d";
   return (
-    <div className="flex items-center gap-2.5" style={{ opacity: a, transform: `translateX(${(1 - easeOut(a)) * 12}px)` }}>
-      <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 shadow-[0_0_6px_#ff5a4d]" />
-      <span className="font-mono text-[10.5px] text-white/75 truncate flex-1 min-w-0">{name}</span>
-      <div className="w-14 h-1.5 rounded-full bg-white/[0.07] overflow-hidden shrink-0">
-        <div className="h-full rounded-full" style={{ width: `${score}%`, background: "linear-gradient(90deg,#ff5a4d,#ff8a7d)" }} />
+    <div className="flex items-center gap-2 min-w-0" style={{ opacity: a, transform: `translateX(${(1 - easeOut(a)) * 12}px)` }}>
+      <span className="w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-500" style={{ background: color, boxShadow: on ? `0 0 6px ${color}` : "none" }} />
+      <span className={`font-mono text-[10.5px] truncate flex-1 min-w-0 transition-colors duration-500 ${state === "resting" ? "text-white/35" : "text-white/75"}`}>{name}</span>
+      <div className="w-8 h-1.5 rounded-full bg-white/[0.07] overflow-hidden shrink-0 hidden xl:block">
+        <div className="h-full rounded-full transition-colors duration-500" style={{ width: `${health}%`, background: color }} />
       </div>
-      <span className="font-mono text-[10px] text-accent tabular-nums shrink-0 w-6 text-right">{score}</span>
+      <span className="font-mono text-[9px] shrink-0 w-[58px] text-right transition-colors duration-500" style={{ color: state === "sending" ? "rgba(255,255,255,0.4)" : state === "resting" ? "#9aa3b2" : state === "spare" ? "#a78fff" : "#ff8a7d" }}>{state}</span>
     </div>
   );
 }
@@ -343,7 +352,7 @@ function RegionCard({ appear, reduced, className, style, children }: { appear: n
   );
 }
 
-function RegionHead({ kicker, title, live, inline }: { kicker: string; title: string; live: boolean; inline?: boolean }) {
+function RegionHead({ kicker, title, live, inline, badge = "example" }: { kicker: string; title: string; live: boolean; inline?: boolean; badge?: string }) {
   return (
     <div className={inline ? "" : "flex items-center justify-between"}>
       <div>
@@ -352,7 +361,7 @@ function RegionHead({ kicker, title, live, inline }: { kicker: string; title: st
       </div>
       {!inline && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/12 border border-accent/35 px-2 py-1 text-[9px] font-mono uppercase tracking-[0.14em] text-accent transition-opacity" style={{ opacity: live ? 1 : 0 }}>
-          <span className="w-1 h-1 rounded-full bg-accent animate-pulse" /> live
+          <span className="w-1 h-1 rounded-full bg-accent animate-pulse" /> {badge}
         </span>
       )}
     </div>
@@ -376,8 +385,8 @@ function Gauge({ value, appear }: { value: number; appear: number }) {
           <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ff5a4d" /><stop offset="100%" stopColor="#ff8a7d" /></linearGradient></defs>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-display text-[22px] text-white leading-none tabular-nums">{value}%</span>
-          <span className="text-[8px] font-mono uppercase tracking-[0.16em] text-white/40 mt-0.5">inbox</span>
+          <span className="font-display text-[17px] text-white leading-none tabular-nums">{value.toFixed(1)}%</span>
+          <span className="text-[8px] font-mono uppercase tracking-[0.16em] text-white/40 mt-0.5">gmail</span>
         </div>
       </div>
     </div>
@@ -399,7 +408,7 @@ function HealthRing({ ring, dt }: { ring: Ring; dt: number }) {
       healthFrac = fill * (1 - 0.45 * tri);
     }
   }
-  const PAUSE_AT = T.domainStart + 0.5;
+  const PAUSE_AT = T.swapAt;
   if (ring.paused) {
     const p = clamp01((dt - PAUSE_AT) / 0.6);
     color = p > 0 ? lerpColor("#facc6b", "#5b6472", p) : "#ff5a4d";
@@ -434,7 +443,7 @@ function CampaignCard({ name, progress, appear, scaled, reduced }: { name: strin
     <div className={`rounded-xl border px-3 py-2.5 transition-colors ${scaled ? "bg-accent/[0.07] border-accent/35" : "bg-ink-800/70 border-white/10"}`} style={{ opacity: a, transform: reduced ? undefined : `translateY(${(1 - easeOut(a)) * 12}px)` }}>
       <div className="flex items-center justify-between mb-2">
         <span className="font-mono text-[11px] text-white/80 truncate">{name}</span>
-        {scaled && <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-mono text-accent"><ArrowUp /> scaled</span>}
+        {scaled && <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-mono text-accent"><ArrowUp /> gets more</span>}
       </div>
       <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${clamp01(progress) * 100}%`, background: scaled ? "linear-gradient(90deg,#ff5a4d,#ff8a7d)" : "linear-gradient(90deg,#7c5cff,#9a82ff)" }} />

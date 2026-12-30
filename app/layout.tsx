@@ -16,9 +16,9 @@ const display = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Multi-Channel Outreach: From Request to Revenue-Ready",
+  title: "How We Run Your Outbound, Step by Step | Bleed AI",
   description:
-    "We build, warm up, and run coordinated outreach on email, LinkedIn, and direct mail, with call and SMS follow-up handled in your CRM.",
+    "Ten steps, from the first sending domain to the weekly check: how we find your buyers, write to them by email and LinkedIn, and answer every email reply.",
 };
 
 export default function RootLayout({

@@ -7,66 +7,58 @@ import { useScrubClock, useDeckHandle, seg, easeOut, clamp01, lerp, phase } from
 import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
 
-// Two variable types (grounded in the real /copy methodology):
-//   DATA = pulled straight from the row/enrichment (deterministic facts)
-//   AI   = written per-lead by reasoning over scraped research (incl. subject)
+// Two kinds of words in one email:
+//   DATA = facts about the person and the company (straight from the research)
+//   AI   = the sentence that connects them, written for this one person
+// The whole example is made up, and it carries no made-up result.
 const DATA_VARS = [
   { name: "first_name", val: "Ferrah" },
   { name: "company", val: "Brightwave Labs" },
-  { name: "product_name", val: "Brightwave" },
-  { name: "competitor", val: "Zeta Systems" },
+  { name: "product", val: "Brightwave" },
+  { name: "team_size", val: "40 people" },
 ];
 
-// The showcase beat: AI reads 3 scraped facts and INFERS a tension none of them
-// state outright, then writes the opener from it. This is the "AI writes a line
-// from research" moment the founder wanted captured.
+// The showcase beat: AI reads three facts and works out something none of them
+// says outright, then writes from it.
 const RESEARCH_FACTS = [
-  { src: "Changelog", fact: "3 integrations shipped in June" },
-  { src: "LinkedIn", fact: "SaaS · team of ~40" },
-  { src: "Case study", fact: "Zeta: -47% no-shows / 6wks" },
+  { src: "Changelog", fact: "3 integrations in June" },
+  { src: "Their site", fact: "anyone can book a demo" },
+  { src: "LinkedIn", fact: "about 40 people" },
 ];
 const AI_LINE =
-  "shipped 3 integrations in June, and that fast-shipping pace usually means the AE calendar is filling up with unqualified demos";
+  "three launches in a month and an open demo form: somebody good is sitting through calls that go nowhere";
 
 type Src = "data" | "ai" | null;
 type Tok = { t: string; s?: Src };
 // the assembled email — each token tagged by its source so the merge is visible
-const SUBJECT: Tok[] = [
-  { t: "filtering demos before the reply, " },
-  { t: "Brightwave", s: "data" },
-  { t: "?" },
-];
+const SUBJECT: Tok[] = [{ t: "demo requests at " }, { t: "Brightwave", s: "data" }];
 const BODY: Tok[][] = [
-  // Greeting
   [{ t: "Hey " }, { t: "Ferrah", s: "data" }, { t: "," }],
-  // AI-observed opener (research → observation → comment)
   [
     { t: "Saw " },
     { t: "Brightwave", s: "data" },
     { t: " " },
     { t: "shipped 3 integrations in June. Fast team.", s: "ai" },
   ],
-  // Value pitch (AI-written) with a hard competitor data point in the middle
   [
-    { t: "Most SaaS teams your size get flooded with unqualified demos from cold outreach and end up wasting AE time. We fixed this for ", s: "ai" },
-    { t: "Zeta Systems", s: "data" },
-    { t: " by filtering leads BEFORE the reply, not after. Demo no-shows dropped 47% in 6 weeks.", s: "ai" },
+    { t: "That usually brings a pile of demo requests from people who will never buy, and at ", s: "ai" },
+    { t: "40 people", s: "data" },
+    { t: " somebody good is taking those calls.", s: "ai" },
   ],
-  // CTA
-  [{ t: "Want the exact setup?" }],
-  // Signature
-  [{ t: "Taha" }],
+  [{ t: "We sort them out before the call. Want the two pages on how?" }],
+  [{ t: "Jordan" }],
 ];
 
 const VARIANTS = [
-  { id: "A", angle: "Save time", note: "skip the SDR ramp" },
-  { id: "B", angle: "Make money", note: "pipeline in 30 days" },
-  { id: "C", angle: "Save money", note: "vs a $90k SDR + stack" },
+  { id: "A", angle: "Save time" },
+  { id: "B", angle: "Save money" },
 ];
+// Same days as the outbound page (Machine.tsx, TOUCH).
 const FOLLOWUPS = [
-  { tag: "Email", text: "Day 0 · inferred-tension opener (above)" },
-  { tag: "LinkedIn", text: "Day 2 · connect + soft, on-topic touch" },
-  { tag: "Mailer", text: "Day 5 · a direct-mail piece that stands out" },
+  { tag: "Day 1", text: "First email (above)" },
+  { tag: "Day 2", text: "LinkedIn request, with a short note" },
+  { tag: "Day 4", text: "One follow-up email" },
+  { tag: "Day 7", text: "LinkedIn message, if they accepted" },
 ];
 
 const T = {
@@ -101,13 +93,13 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "Two kinds of variables", detail: <p>Some come straight from the data (name, company, headcount). Others are written by AI from each lead&apos;s research, even the subject line.</p> },
-      { n: "02", title: "AI writes the line from research", detail: <p>It reads the scraped facts (Series A timing, no sales hire yet, headcount) and infers the tension <em>none of them state outright</em>, then writes the opener from it. Not a slotted token: a sentence composed for one person.</p> },
-      { n: "03", title: "Merge both into the copy", detail: <p>Data variables and AI variables slot into a proven template, so every message (email, LinkedIn or direct mail) reads like it was written by hand for that one person.</p> },
-      { n: "04", title: "A/B/C value angles", detail: <p>The same offer runs through three value lenses (save time, make money, save money), so the best-performing message wins on real replies.</p> },
-      { n: "05", title: "Cross-channel follow-ups", detail: <p>Each angle becomes a short sequence over the next week: email, a LinkedIn touch, then a direct-mail piece, every touch adding something new, so {businessName} stays top-of-mind without nagging.</p> },
+      { n: "01", title: "First, the facts", detail: <p>Who they are, what they make, how big they are. That part comes straight from the research, never from a guess.</p> },
+      { n: "02", title: "Then the line only they get", detail: <p>AI reads the facts together and works out something <em>none of them says outright</em>. That becomes the sentence. Take the facts out and the email could go to anybody, so we never do.</p> },
+      { n: "03", title: "One short email", detail: <p>Both parts go into one email a person can read in ten seconds. Short on purpose: in our own test, 30 more words cost us the Microsoft inbox. You read the emails before the first one goes out.</p> },
+      { n: "04", title: "Two versions, one difference", detail: <p>Half the group gets A, half gets B, and only one thing differs. So when one wins, we know why.</p> },
+      { n: "05", title: "Two emails, not seven", detail: <p>The second email is worth half the first, so we stop there. LinkedIn is the other way in, and any answer cancels whatever is still waiting.</p> },
     ],
-    [businessName]
+    []
   );
 
   const computeLayout = useCallback(() => {
@@ -252,8 +244,8 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
             x={px(L.dataSrc.x, L.w)}
             y={px(L.dataSrc.y, L.h)}
             tone="data"
-            title="DATA variables"
-            sub="from the row"
+            title="Data"
+            sub="facts about them"
             vars={DATA_VARS}
             t0={T.dataStart}
             stagger={T.dataStagger}
@@ -302,7 +294,7 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
               <div className="mt-3 pt-3 border-t border-white/8 flex items-center gap-2 text-[10px] font-mono text-white/35">
                 <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-accent/80" /> data</span>
                 <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-violet-glow/80" /> AI-written</span>
-                <span className="ml-auto">reads 1:1 · ×1,510 prospects</span>
+                <span className="ml-auto">example · one person, one email</span>
               </div>
             </div>
 
@@ -313,7 +305,7 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
                 return (
                   <div key={f.tag} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] border border-white/8 px-3 py-1.5" style={{ opacity: showFollow ? a : 0, transform: `translateX(${(1 - a) * 12}px)` }}>
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${i === 0 ? "bg-accent" : "bg-white/25"}`} />
-                    <span className="text-[10px] font-mono text-white/40 shrink-0 w-[68px]">{f.tag}</span>
+                    <span className="text-[10px] font-mono text-white/40 shrink-0 w-[40px]">{f.tag}</span>
                     <span className="text-[11px] text-white/65 truncate">{f.text}</span>
                   </div>
                 );
@@ -323,12 +315,12 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
 
           {/* inline label at the merge-flow convergence */}
           <Callout
-            x={px(L.w * 0.54, L.w)}
-            y={px(L.h * 0.575, L.h)}
+            x={px(L.w * 0.492, L.w)}
+            y={px(L.h * 0.445, L.h)}
             anchor="center"
             tone="violet"
-            label="Merged 1:1"
-            sub="data + AI into one email"
+            label="One email"
+            sub="facts + the line only they get"
             appear={seg(dt, T.emailStart + 0.3, T.emailStart + 1.1)}
             reduced={reduce}
           />
@@ -434,7 +426,7 @@ function AiComposeStation({ x, y, dt, reduced }: { x: string; y: string; dt: num
         <>
           <div className="my-1.5 flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-[0.14em] text-violet-glow/80">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 5v14M5 12l7 7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            infers the tension, writes the opener
+            works out what it means
           </div>
           <div className="rounded-lg bg-violet-glow/[0.08] border border-violet-glow/35 px-2.5 py-2 min-h-[52px]">
             <p className="text-[11px] leading-snug text-violet-glow">

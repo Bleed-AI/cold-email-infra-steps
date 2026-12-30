@@ -17,9 +17,10 @@ import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
 import { Callout } from "../lab/engine/Callout";
 
 /**
- * SIGNALS — the always-on monitoring layer. Six source streams flow into a
- * central radar; matched events emerge as buying signals on the right,
- * populating a live-feed of "companies actively spending right now."
+ * SIGNALS — reasons to write. Six kinds of source flow into a central radar;
+ * the ones that fit come out on the right. A signal is a reason, not a promise:
+ * one offer to 1,457 people at just-funded software companies got zero interest
+ * (campaign-master clients/bleedai/PROOF-COMMENT-FACTS.md, just-raised-zero).
  *
  * All content is driven by the two arrays below (SOURCES + SIGNALS) —
  * swap them to change what's shown, everything else is derived.
@@ -28,25 +29,25 @@ type SourceKey = "job" | "social" | "funding" | "launch" | "web" | "community";
 type SourceDef = { key: SourceKey; label: string; logo: string | null; sub: string; icon: string };
 
 const SOURCES: SourceDef[] = [
-  { key: "job",       label: "Job posts",       logo: "linkedin", sub: "Hiring roles",       icon: "briefcase" },
-  { key: "social",    label: "LinkedIn posts",  logo: "linkedin", sub: "Role announcements", icon: "user" },
-  { key: "funding",   label: "Funding events",  logo: null,       sub: "Crunchbase · press", icon: "trending" },
-  { key: "launch",    label: "Product launches", logo: null,      sub: "Product Hunt · HN",  icon: "rocket" },
-  { key: "web",       label: "Web / tech stack", logo: null,      sub: "BuiltWith · scrape", icon: "code" },
-  { key: "community", label: "Communities",     logo: null,       sub: "Reddit · HN · X",    icon: "chat" },
+  { key: "job",       label: "Job ads",         logo: "linkedin", sub: "Who they hire",       icon: "briefcase" },
+  { key: "social",    label: "LinkedIn posts",  logo: "linkedin", sub: "What they say", icon: "user" },
+  { key: "funding",   label: "Funding news",    logo: null,       sub: "Crunchbase · press", icon: "trending" },
+  { key: "launch",    label: "Product launches", logo: null,      sub: "Product Hunt",  icon: "rocket" },
+  { key: "web",       label: "The tools they use", logo: null,    sub: "Read from the site", icon: "code" },
+  { key: "community", label: "Communities",     logo: null,       sub: "Reddit · forums",    icon: "chat" },
 ];
 const NS = SOURCES.length;
 
 type DetectedSignal = { company: string; event: string; source: SourceKey; ago: string; hot?: boolean };
 const SIGNALS: DetectedSignal[] = [
-  { company: "Brightwave Labs",   event: "VP Sales hired",              source: "job",       ago: "2h",  hot: true },
-  { company: "NorthPeak SaaS",    event: "Raised $12M Series A",        source: "funding",   ago: "4h",  hot: true },
-  { company: "Vertex Robotics",   event: "Launched Analytics Pro",       source: "launch",    ago: "6h" },
-  { company: "Coastal Analytics", event: "BDR job posted",              source: "job",       ago: "8h" },
-  { company: "StackFlow CEO",     event: "Posted on scaling outbound",   source: "social",    ago: "12h" },
-  { company: "Zeta Systems",      event: "Added Salesforce",            source: "web",       ago: "1d" },
-  { company: "Amber Devices",     event: "New CTO announcement",        source: "social",    ago: "1d",  hot: true },
-  { company: "Rho Payments",      event: "Featured on Product Hunt",    source: "launch",    ago: "2d" },
+  { company: "Brightwave Labs",   event: "New VP Sales started",        source: "social",    ago: "1d",  hot: true },
+  { company: "NorthPeak SaaS",    event: "Raised $12M Series A",        source: "funding",   ago: "2d" },
+  { company: "Vertex Robotics",   event: "Launched Analytics Pro",       source: "launch",    ago: "2d" },
+  { company: "Coastal Analytics", event: "Hiring two sales reps",       source: "job",       ago: "3d",  hot: true },
+  { company: "StackFlow CEO",     event: "Posted on scaling outbound",   source: "social",    ago: "3d" },
+  { company: "Zeta Systems",      event: "Added Salesforce",            source: "web",       ago: "4d",  hot: true },
+  { company: "Amber Devices",     event: "New CTO announcement",        source: "social",    ago: "5d" },
+  { company: "Rho Payments",      event: "Featured on Product Hunt",    source: "launch",    ago: "6d" },
 ];
 const NS2 = SIGNALS.length;
 
@@ -88,11 +89,11 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      { n: "01", title: "We monitor 6 signal sources, 24/7", detail: <p>Job posts, LinkedIn announcements, funding rounds, product launches, tech-stack changes and community mentions, all watched continuously for {businessName}&apos;s ideal buyers.</p> },
-      { n: "02", title: "Every match becomes a signal", detail: <p>A new BDR hire, a Series A raise, a Product Hunt launch: each is a company actively spending right now. Not a cold guess, but a live event.</p> },
-      { n: "03", title: "Enriched the moment it fires", detail: <p>Signal attaches to the company, we find the decision-maker, and the copy hook writes itself around <span className="text-white/80">what just happened</span>.</p> },
-      { n: "04", title: "Signal-based prospects reply first", detail: <p>Because they&apos;re already in motion, not stationary. Signals outperform pure firmographic segments in almost every sprint.</p> },
-      { n: "05", title: "Not one campaign, 6 to 8 experiments", detail: <p>Each signal type becomes its own campaign in Sprint (Step 05): job-signal, funding-signal, launch-signal each get their own angle, offer and channel mix (email, LinkedIn, direct mail). Always fresh, always warm.</p> },
+      { n: "01", title: "We look for what changed", detail: <p>A job ad, a new boss, a launch, a new tool on their site. We check the places where {businessName}&apos;s buyers leave a trace.</p> },
+      { n: "02", title: "Only the ones that fit", detail: <p>Most news is no use to you. If the company isn&apos;t one you&apos;d sell to, it&apos;s gone, however good the news looks.</p> },
+      { n: "03", title: "Then it gets read", detail: <p>A job ad posted by an agency means they already have one. A filter misses that. Reading the ad doesn&apos;t.</p> },
+      { n: "04", title: "The email starts there", detail: <p>The first line is about <span className="text-white/80">what just happened</span> at their company, so it couldn&apos;t have gone to anyone else.</p> },
+      { n: "05", title: "A reason isn't a promise", detail: <p>We once wrote to 1,457 people at software companies that had just raised money. Not one was interested. So every signal has to earn its place in a small test.</p> },
     ],
     [businessName]
   );
@@ -354,12 +355,12 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
       <canvas ref={canvasRef} className="absolute inset-0" />
 
       <NarrationRail
-        eyebrow={<><span className="dot" /> Step 04 · Buying signals · always-on</>}
+        eyebrow={<><span className="dot" /> Step 04 · A reason to write</>}
         headline={
           <>
-            <span className="text-gradient">Live signals in.</span>
+            <span className="text-gradient">Something changed.</span>
             <br />
-            <span className="text-gradient-accent">Six to eight campaigns out.</span>
+            <span className="text-gradient-accent">That&apos;s a reason to write.</span>
           </>
         }
         steps={steps}
@@ -368,14 +369,14 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
       />
 
       {/* top-right animated status */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2">
+      <div className="absolute top-9 right-9 z-30 hidden min-[1720px]:flex items-center gap-2">
         <div className="flex items-center gap-2 chip">
           <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-          <span className="text-white/85 font-mono text-[11px] uppercase tracking-[0.14em]">Monitoring</span>
+          <span className="text-white/85 font-mono text-[11px] uppercase tracking-[0.14em]">Checking</span>
         </div>
         <div className="flex items-center gap-2 chip">
           <span className="font-display text-[20px] text-white leading-none tabular-nums">{signalsDetected}</span>
-          <span className="text-white/45">/ {NS2} signals · last 24h</span>
+          <span className="text-white/45">/ {NS2} this week · example</span>
         </div>
       </div>
 
@@ -418,8 +419,8 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
             }}
           >
             <div className="flex flex-col items-center gap-1.5" style={{ marginTop: L.hubR + 12 }}>
-              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/80">Signals radar</span>
-              <span className="text-[8.5px] font-mono uppercase tracking-[0.14em] text-white/40">pattern match</span>
+              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/80">Does it fit?</span>
+              <span className="text-[8.5px] font-mono uppercase tracking-[0.14em] text-white/40">your buyers only</span>
             </div>
           </div>
 
@@ -469,7 +470,7 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
                       </span>
                       {s.hot && (
                         <span className="text-[8px] font-mono uppercase tracking-[0.14em] px-1.5 py-[1px] rounded-full bg-accent/15 border border-accent/45 text-accent">
-                          hot
+                          strong
                         </span>
                       )}
                     </span>
@@ -494,8 +495,8 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
             y={px(L.h * 0.14, L.h)}
             anchor="center"
             tone="accent"
-            label="6 sources · always-on"
-            sub="job posts · social · funding · launches · web · communities"
+            label="6 kinds of places we look"
+            sub="job ads · posts · funding · launches · their site · forums"
             appear={seg(dt, T.hubEnd, T.hubEnd + 0.9)}
             reduced={reduce}
             className="[&_*]:!normal-case"
@@ -505,18 +506,18 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
             y={px(L.h * 0.9, L.h)}
             anchor="center"
             tone="violet"
-            label="matched → into the signal feed"
-            appear={seg(dt, T.signalStart + 0.4, T.signalStart + 1.2)}
+            label="a reason to write to them"
+            appear={seg(dt, T.signalStart + 0.4, T.signalStart + 1.2) * (1 - seg(dt, signalAppear(NS2 - 1) + 0.2, signalAppear(NS2 - 1) + 0.6))}
             reduced={reduce}
             className="[&_*]:!normal-case"
           />
 
-          {/* Multi-campaign statement panel — the "not one campaign" reinforcement */}
+          {/* Closing statement: a signal has to earn its place */}
           <div
             className="absolute z-30"
             style={{
-              left: px(L.hub.x + (L.signals[0].x - L.hub.x) * 0.5, L.w),
-              top: px(L.h * 0.055, L.h),
+              left: px(L.hub.x + (L.signals[0].x - L.hub.x) * 0.36, L.w),
+              top: px(L.h * 0.855, L.h),
               transform: "translate(-50%,-50%)",
               opacity: clamp01((dt - (signalAppear(NS2 - 1) + 0.6)) / 0.7),
             }}
@@ -525,12 +526,11 @@ export default function SignalsScreen({ businessName, deckHandleRef, onDone }: S
               <div className="flex items-center gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                 <div className="flex flex-col leading-tight">
-                  <span className="font-display text-[15px] text-white">
-                    Not one campaign,{" "}
-                    <span className="text-accent">6&nbsp;to&nbsp;8 experiments</span>.
+                  <span className="font-display text-[15px] text-white whitespace-nowrap">
+                    A reason, <span className="text-accent">not a promise</span>.
                   </span>
-                  <span className="text-[9.5px] font-mono uppercase tracking-[0.16em] text-white/50 mt-0.5">
-                    each signal type → its own campaign in Sprint (Step 05)
+                  <span className="text-[9.5px] font-mono uppercase tracking-[0.12em] text-white/50 mt-0.5 whitespace-nowrap">
+                    so each one gets a small test first
                   </span>
                 </div>
               </div>
@@ -624,12 +624,12 @@ function IconGlyph({ name }: { name: string }) {
 
 function sourceLabel(k: SourceKey): string {
   switch (k) {
-    case "job":       return "job signal";
-    case "social":    return "social signal";
-    case "funding":   return "funding signal";
-    case "launch":    return "launch signal";
-    case "web":       return "web signal";
-    case "community": return "community signal";
+    case "job":       return "job ad";
+    case "social":    return "linkedin";
+    case "funding":   return "funding";
+    case "launch":    return "launch";
+    case "web":       return "their site";
+    case "community": return "forum";
   }
 }
 

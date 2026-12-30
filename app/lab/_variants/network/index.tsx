@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { ScreenProps } from "../../types";
-import { buildSendingDomains, buildMailboxes } from "../../../lib/domains";
+import { buildSendingDomains, buildMailboxes, SENDING_DOMAINS, INBOXES_PER_DOMAIN } from "../../../lib/domains";
 import {
   useScrubClock,
   useDeckHandle,
@@ -19,18 +19,19 @@ import { Callout } from "../../engine/Callout";
 import { GmailMark } from "../../engine/ProviderLogo";
 
 // ── Beat timeline (seconds). Everything is a pure function of these. ──
-const N = 7; // sending domains
-const M = N * 3; // 21 mailboxes
+const N = SENDING_DOMAINS; // 12 sending domains
+const PER = INBOXES_PER_DOMAIN; // 2 inboxes on each
+const M = N * PER; // 24 inboxes
 const T = {
   primaryIn: [0.2, 1.4] as [number, number],
   subStart: 1.6,
-  subStagger: 0.16,
+  subStagger: 0.1,
   subGrow: 0.72,
   mbStart: 3.5,
-  mbStagger: 0.14, // across all 21
+  mbStagger: 0.12, // across all 24
   mbGrow: 0.5,
   authStart: 7.2,
-  authStagger: 0.07, // across all 21
+  authStagger: 0.06, // across all 24
   redirectStart: 9.4,
   redirectDraw: 1.7,
 };
@@ -46,7 +47,7 @@ type Layout = {
   h: number;
   primary: Pt;
   subs: Pt[];
-  mailboxes: Pt[]; // 21, indexed k = 3*i + j
+  mailboxes: Pt[]; // 24, indexed k = PER*i + j
 };
 
 export default function NetworkSetup({ businessName, slug, mainDomain, deckHandleRef, onDone }: ScreenProps) {
@@ -61,64 +62,15 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
   const [replayKey, setReplayKey] = useState(0);
 
   const domainNames = useMemo(() => buildSendingDomains(slug), [slug]);
-  const mailboxes = useMemo(() => buildMailboxes(domainNames, 3), [domainNames]);
+  const mailboxes = useMemo(() => buildMailboxes(domainNames, PER), [domainNames]);
 
   const steps: NarrationStep[] = useMemo(
     () => [
-      {
-        n: "01",
-        title: "Start from your real domain",
-        detail: (
-          <p>
-            <span className="text-white/80">{mainDomain}</span> is {businessName}&apos;s real website. We
-            never run cold outreach from it, so its reputation is never at risk.
-          </p>
-        ),
-      },
-      {
-        n: "02",
-        title: "Spin up 7 sending domains",
-        detail: (
-          <p>
-            We register a handful of close lookalike domains (you approve the names) and provision them
-            through <span className="text-white/80">Zapmail</span>. If one ever gets flagged, your main
-            domain is untouched.
-          </p>
-        ),
-      },
-      {
-        n: "03",
-        title: "3 mailboxes on every domain",
-        detail: (
-          <p>
-            Three Google inboxes per domain: enough volume to scale, few enough that every provider
-            treats each mailbox like a normal person. That&apos;s{" "}
-            <span className="text-white/80">21 mailboxes</span> in total.
-          </p>
-        ),
-      },
-      {
-        n: "04",
-        title: "Authenticate: SPF · DKIM · DMARC",
-        detail: (
-          <p>
-            These are the ID badges every inbox provider checks before letting mail in. We set all three
-            on every domain, so you land in the inbox, not spam.
-          </p>
-        ),
-      },
-      {
-        n: "05",
-        title: "Redirect back to your site",
-        detail: (
-          <p>
-            Each sending domain redirects to <span className="text-white/80">{mainDomain}</span>, so a
-            curious prospect who clicks the domain lands on your real site. This email layer is the
-            backbone. LinkedIn and direct mail run alongside, and call &amp; SMS follow-up happen in your
-            CRM. Whole setup: ~1 day.
-          </p>
-        ),
-      },
+      { n: "01", title: "Your own domain stays out of it", detail: <p><span className="text-white/80">{mainDomain}</span> is {businessName}&apos;s real website. It never sends a cold email, so nothing we do can hurt it.</p> },
+      { n: "02", title: "Twelve separate domains", detail: <p>We buy close lookalikes, you approve the names, and we set them up through <span className="text-white/80">Zapmail</span>. Twelve is what a plan of up to 15,000 emails a month needs. A smaller plan needs fewer.</p> },
+      { n: "03", title: "Two inboxes on each", detail: <p>Real Google inboxes, <span className="text-white/80">24 in all</span>, in the name of someone on your team. Two per domain, so no single one ever works too hard.</p> },
+      { n: "04", title: "The ID checks", detail: <p>SPF, DKIM and DMARC are how Gmail and Microsoft check that a sender is who it says it is. We set all three on every domain.</p> },
+      { n: "05", title: "Whoever looks you up finds you", detail: <p>Each domain points back to <span className="text-white/80">{mainDomain}</span>. Two more domains stay warm as spares. All of it takes about a day, and the domains are yours to keep.</p> },
     ],
     [businessName, mainDomain]
   );
@@ -130,16 +82,16 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
     const w = root.clientWidth;
     const h = root.clientHeight;
     const primary: Pt = { x: w * 0.4, y: h * 0.52 };
-    // 21 mailboxes evenly distributed in one column (uniform spacing → no
-    // overlap, clear of the top nav). Each subdomain aligns to the MIDDLE
-    // mailbox of its group of 3, so sub→mailbox branches read as a tidy tree.
+    // 24 mailboxes evenly distributed in one column (uniform spacing → no
+    // overlap, clear of the top nav). Each domain sits halfway between its two
+    // inboxes, so the branches read as a tidy tree.
     const mailboxesPts: Pt[] = [];
     for (let k = 0; k < M; k++) {
-      mailboxesPts.push({ x: w * 0.66, y: lerp(h * 0.13, h * 0.95, k / (M - 1)) });
+      mailboxesPts.push({ x: w * 0.66, y: lerp(h * 0.13, h * 0.9, k / (M - 1)) });
     }
     const subs: Pt[] = Array.from({ length: N }, (_, i) => ({
       x: w * 0.53,
-      y: mailboxesPts[i * 3 + 1].y,
+      y: (mailboxesPts[i * PER].y + mailboxesPts[i * PER + PER - 1].y) / 2,
     }));
     layoutRef.current = { w, h, primary, subs, mailboxes: mailboxesPts };
   }, []);
@@ -198,10 +150,10 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
         ctx.shadowBlur = 0;
       }
 
-      // ── subdomain → its 3 mailbox connectors (+ one-shot reveal packet) ──
+      // ── subdomain → its 2 mailbox connectors (+ one-shot reveal packet) ──
       if (grow >= 1) {
-        for (let j = 0; j < 3; j++) {
-          const k = i * 3 + j;
+        for (let j = 0; j < PER; j++) {
+          const k = i * PER + j;
           const m = mb[k];
           const a1 = mbAppear(k);
           const g2 = easeOut(seg(t, a1, a1 + T.mbGrow));
@@ -352,7 +304,7 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
         eyebrow={<><span className="dot" /> Step 01 · Setup · ~1 day</>}
         headline={
           <>
-            <span className="text-gradient">How We build Your</span>
+            <span className="text-gradient">How we build your</span>
             <br />
             <span className="text-gradient-accent">outreach infrastructure.</span>
           </>
@@ -363,9 +315,9 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
       />
 
       {/* live mailbox counter (animated number label) */}
-      <div className="absolute top-9 right-9 z-30 flex items-center gap-2 chip">
+      <div className="absolute top-[78px] right-9 z-30 flex items-center gap-2 chip">
         <span className="font-display text-[20px] text-white leading-none tabular-nums">{mailboxCount}</span>
-        <span className="text-white/45">/ {M} mailboxes</span>
+        <span className="text-white/45">/ {M} inboxes</span>
       </div>
 
       {L && (
@@ -377,7 +329,7 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
                 <span className="w-2 h-2 rounded-full bg-accent shadow-[0_0_10px_#ff5a4d]" />
                 <span className="font-mono text-[13px] text-white">{mainDomain}</span>
               </div>
-              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/70">primary domain</span>
+              <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-accent/70">your own domain</span>
               <span
                 className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ink-900/80 border border-white/12 pl-2 pr-2.5 py-1 transition-opacity"
                 style={{ opacity: clamp01(seg(dt, 0.6, 1.4)) }}
@@ -406,10 +358,10 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
             );
           })}
 
-          {/* 21 mailbox chips — real Gmail square icon + inbox name + auth check */}
+          {/* 24 mailbox chips — real Gmail square icon + inbox name + auth check */}
           {mailboxes.map((m, k) => {
             const cur = layoutRef.current!;
-            const i = Math.floor(k / 3);
+            const i = Math.floor(k / PER);
             const a1 = mbAppear(k);
             const a = clamp01((dt - a1) / T.mbGrow);
             if (a <= 0) return null;
@@ -425,7 +377,7 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
                 style={{ left: px(x, cur.w), top: px(y, cur.h), transform: "translate(0,-50%)", opacity: a }}
               >
                 <div
-                  className="inline-flex items-center gap-1.5 rounded-md bg-ink-800/90 border border-white/10 pl-1 pr-2 py-1 backdrop-blur-sm shadow-[0_4px_14px_rgba(0,0,0,0.4)]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-ink-800/90 border border-white/10 pl-1 pr-2 py-[3px] backdrop-blur-sm shadow-[0_4px_14px_rgba(0,0,0,0.4)]"
                   style={{ transform: reduce ? "none" : `translateX(${(1 - easeOutBack(a)) * -16}px)` }}
                 >
                   <span className="inline-flex items-center justify-center rounded-[3px] bg-white shrink-0" style={{ width: 16, height: 16 }}>
@@ -456,7 +408,7 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
             y={px(L.h * 0.255, L.h)}
             anchor="center"
             tone="accent"
-            label="Subdomains from your domain"
+            label="separate sending domains"
             value={subCount > 0 ? subCount : undefined}
             stem={{ dir: "right", len: 26 }}
             appear={seg(dt, T.subStart + 0.3, T.subStart + 1.2)}
@@ -467,8 +419,8 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
             y={px(L.h * 0.22, L.h)}
             anchor="left"
             tone="accent"
-            label="3 inboxes per domain"
-            sub="real Google Workspace mailboxes"
+            label="2 inboxes per domain"
+            sub="real Google Workspace inboxes"
             stem={{ dir: "left", len: 30 }}
             appear={seg(dt, T.mbStart + 0.3, T.mbStart + 1.1)}
             reduced={reduce}
@@ -479,7 +431,7 @@ export default function NetworkSetup({ businessName, slug, mainDomain, deckHandl
             anchor="left"
             tone="violet"
             label="SPF · DKIM · DMARC"
-            sub="every mailbox authenticated"
+            sub="set on every domain"
             stem={{ dir: "left", len: 30 }}
             appear={seg(dt, T.authStart, T.authStart + 0.7)}
             reduced={reduce}
