@@ -35,7 +35,7 @@ export default function DeckControls() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-6 inset-x-0 z-50 flex items-center justify-center gap-3 pointer-events-none"
+          className="fixed bottom-4 md:bottom-6 inset-x-0 z-50 flex max-md:flex-col-reverse items-center justify-center gap-2 md:gap-3 pointer-events-none"
         >
           <div className="pointer-events-auto flex items-center gap-2 rounded-full glass px-2 py-2">
             <button
@@ -47,7 +47,7 @@ export default function DeckControls() {
               <Arrow dir="up" />
             </button>
 
-            <div className="px-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/50 tabular-nums">
+            <div className="px-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/50 tabular-nums whitespace-nowrap">
               {String(currentStep).padStart(2, "0")}
               <span className="text-white/25"> / {String(stepCount).padStart(2, "0")}</span>
             </div>
@@ -71,7 +71,7 @@ export default function DeckControls() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -8 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="pointer-events-auto inline-flex items-center gap-2 rounded-full glass px-4 py-3 text-[10px] font-mono uppercase tracking-[0.18em] text-white/70 hover:text-accent transition-colors"
+                className="pointer-events-auto inline-flex items-center gap-2 rounded-full glass px-4 py-3 text-[10px] font-mono uppercase tracking-[0.18em] whitespace-nowrap text-white/70 hover:text-accent transition-colors"
               >
                 How we verify every email
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>

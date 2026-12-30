@@ -10,7 +10,7 @@ export default function ReplayButton({ onClick }: { onClick: () => void }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2, duration: 0.4 }}
-      className="absolute bottom-24 right-6 z-30 group inline-flex items-center gap-2 rounded-full glass px-4 py-2.5 text-[11px] font-mono uppercase tracking-[0.18em] text-white/70 hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
+      className="absolute bottom-[26px] right-3 md:bottom-24 md:right-6 max-md:px-3 z-30 group inline-flex items-center gap-2 rounded-full glass px-4 py-2.5 text-[11px] font-mono uppercase tracking-[0.18em] text-white/70 hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
       aria-label="Replay this animation"
     >
       <svg
@@ -28,7 +28,7 @@ export default function ReplayButton({ onClick }: { onClick: () => void }) {
           strokeLinejoin="round"
         />
       </svg>
-      Replay
+      <span className="max-md:hidden">Replay</span>
     </motion.button>
   );
 }

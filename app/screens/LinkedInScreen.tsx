@@ -254,7 +254,7 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
               top: px(L.h * 0.2, L.h),
               transform: `translate(-50%, ${(1 - reachEv) * -12}px) scale(${lerp(0.93, 1, reachEv)})`,
               opacity: reachEv,
-              width: "min(500px, 48vw)",
+              width: "min(500px, calc(48 * var(--stage-vw, 1vw)))",
             }}
           >
             <div className="rounded-2xl glass px-6 py-5 shadow-[0_18px_55px_rgba(0,0,0,0.5)]">
@@ -346,7 +346,7 @@ export default function LinkedInScreen({ businessName, deckHandleRef, onDone }: 
               left: px(L.centerX, L.w),
               top: px(L.h * 0.83, L.h),
               transform: "translate(-50%,-50%)",
-              width: "min(560px, 52vw)",
+              width: "min(560px, calc(52 * var(--stage-vw, 1vw)))",
             }}
           >
             {CHIPS.map((c, i) => {

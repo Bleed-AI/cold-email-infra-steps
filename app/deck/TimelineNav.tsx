@@ -108,6 +108,15 @@ export default function TimelineNav() {
   const deck = useDeck();
   const { unlocked, slides, activeIndex, visited, go } = deck;
 
+  // On a phone the steps scroll sideways: keep the current one in view.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    const el = bar?.querySelector<HTMLElement>('[data-state="current"]');
+    if (!bar || !el) return;
+    bar.scrollTo({ left: el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [activeIndex]);
+
   const steps = slides
     .map((def, index) => ({ def, index }))
     .filter(({ def }) => !def.navHidden);
@@ -123,7 +132,7 @@ export default function TimelineNav() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="fixed top-0 inset-x-0 z-50 flex justify-center px-4 pt-4 pointer-events-none"
         >
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full glass px-2 py-2 max-w-[94vw] overflow-x-auto no-scrollbar">
+          <div ref={barRef} className="relative pointer-events-auto flex items-center gap-1 rounded-full glass px-2 py-2 max-w-[94vw] overflow-x-auto no-scrollbar">
             {steps.map(({ def, index }, n) => {
               const state =
                 index === activeIndex

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { useRailSlot } from "../../deck/PhoneFrame";
 
 export type NarrationStep = {
   n: string;
@@ -28,25 +30,34 @@ export function NarrationRail({
   activeCount: number;
   reduced?: boolean;
 }) {
-  return (
-    <div className="absolute top-0 left-0 h-full w-[34%] max-w-[440px] min-w-[300px] z-20 px-8 md:px-10 py-9 flex flex-col">
+  // On a phone the rail sits under the picture instead of on top of it.
+  const slot = useRailSlot();
+  const rail = (
+    <div
+      className={
+        slot
+          ? "h-full w-full overflow-y-auto overscroll-contain px-4 pt-4 pb-36"
+          : "absolute top-0 left-0 h-full w-[34%] max-w-[440px] min-w-[300px] z-20 px-8 md:px-10 py-9 flex flex-col"
+      }
+    >
       {/* Consistent BleedAI brand lockup — present on every screen. */}
-      <div className="mb-5 flex items-center self-start">
+      <div className={slot ? "hidden" : "mb-5 flex items-center self-start"}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logos/bleedai.svg" alt="BleedAI" className="h-[18px] w-auto opacity-95" />
       </div>
-      <div className="chip mb-5 self-start">{eyebrow}</div>
-      <h2 className="font-display text-[26px] md:text-[34px] leading-[1.02] tracking-[-0.02em] mb-6">
+      <div className={slot ? "chip mb-3" : "chip mb-5 self-start"}>{eyebrow}</div>
+      <h2 className="font-display text-[26px] md:text-[34px] leading-[1.02] tracking-[-0.02em] mb-4 md:mb-6">
         {headline}
       </h2>
 
-      <ol className="space-y-1.5 overflow-y-auto pr-1 -mr-1">
+      <ol className={slot ? "space-y-1 -mx-2" : "space-y-1.5 overflow-y-auto pr-1 -mr-1"}>
         {steps.map((s, i) => (
           <NarrationRow key={s.n} step={s} visible={i < activeCount} reduced={reduced} />
         ))}
       </ol>
     </div>
   );
+  return slot ? createPortal(rail, slot) : rail;
 }
 
 function NarrationRow({
@@ -111,7 +122,7 @@ function NarrationRow({
             transition={{ duration: reduced ? 0.1 : 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="pl-11 pr-2 pb-2 text-[12.5px] leading-relaxed text-white/55 space-y-2">
+            <div className="pl-11 pr-2 pb-2 text-[14px] md:text-[12.5px] leading-relaxed text-white/55 space-y-2">
               {step.detail}
             </div>
           </motion.div>

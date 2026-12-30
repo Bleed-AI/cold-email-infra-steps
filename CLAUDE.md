@@ -10,6 +10,27 @@ fully static, safe to share. Repo: `github.com/Bleed-AI/cold-email-infra-steps`.
 Used two ways: (1) Taha shows specific steps live on a sales call (jump via the top timeline);
 (2) a client self-navigates start→finish and understands cold email from zero.
 
+## What the walkthrough may say (2026-12-30, read before editing any slide)
+bleedai.com/outbound and /pricing link here as "See the whole machine", so the deck must agree with them.
+Truth lives in bleedai-campaign-master: `clients/bleedai/strategy/sprint-2027-01/PRICING-MODEL.md`,
+`knowledge-base/company/sending-infra-package.md`, `knowledge-base/methods/contact-routing/POLICY.md`.
+Before and after per slide: `clients/bleedai/strategy/sprint-2027-01/pages/infra.md` there.
+- **Channels: email and LinkedIn only.** No direct mail, SMS or phone calls. LinkedIn goes out from the client's own profile.
+- **Sending set:** 12 domains (.com only), 2 Google inboxes each, 24 in all, 2 warm spares, at most 30 emails a day per
+  inbox, two weeks of warm-up. One place: `SENDING_DOMAINS`, `INBOXES_PER_DOMAIN` in `app/lib/domains.ts`,
+  `PER_INBOX_PER_DAY` in `app/screens/prospects.ts`.
+- **Touches:** day 1 email, day 2 LinkedIn request, day 4 follow-up email, day 7 LinkedIn message. Any answer cancels the rest.
+- **Replies:** Penn answers email replies and holds the hard ones (Send, Adjust, Don't send). On LinkedIn a person answers.
+- **Finders:** who decides = Blitz, Prospeo, MoltSets, then by hand. Email = MoltSets, Blitz, TryKit, Prospeo, then a check.
+  Clay, Surfe, MixRank, OpenMart, LeadMagic, Findymail, Apollo and OpenWebNinja are not used.
+- **Numbers:** ours only with a source (inbox test of 1 Sep 2026; 1,457 people, nobody interested). Everything else is
+  marked as an example, and nothing reads as a promise of replies or meetings. No em or en dashes.
+- Slide ids (`sprint`, `subseq`, `monitoring`) stay as they are, so shared `#` links keep working.
+- **Phone and upright tablet (under 1024px wide, taller than wide):** `app/deck/PhoneFrame.tsx` draws the picture at desktop size, scales it to the screen's width and
+  puts the narration under it. Size a new card in vw with `calc(N * var(--stage-vw, 1vw))`.
+- In the deck `window.__lab` belongs to the LAST slide mounted. To check one slide use `/screens` (all ten are there).
+- The sections below are history. Where they disagree with this one, this one wins.
+
 ## Architecture (the deck)
 Route `/` = the product: a **slide DECK** (not scroll). Entry screen (company/domain + first/last
 name) → 6 step screens. Persistent transform-stack: all slides mounted, offset `(i−active)*100%`;

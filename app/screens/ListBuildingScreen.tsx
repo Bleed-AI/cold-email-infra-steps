@@ -142,10 +142,10 @@ export default function ListBuildingScreen({ businessName, deckHandleRef, onDone
     const h = root.clientHeight;
     const sources: Pt[] = SOURCES.map((_, i) => ({ x: w * 0.405, y: lerp(h * 0.13, h * 0.91, i / (SOURCES.length - 1)) }));
     const funnel: Pt = { x: w * 0.472, y: h * 0.52 };
-    const companies: Pt[] = COMPANIES.map((_, i) => ({ x: w * 0.538, y: lerp(h * 0.31, h * 0.73, i / (COMPANIES.length - 1)) }));
-    const enrich: Pt = { x: w * 0.538, y: h * 0.135 };
-    const dmHub: Pt = { x: w * 0.642, y: h * 0.52 };
-    const emailHub: Pt = { x: w * 0.765, y: h * 0.52 };
+    const companies: Pt[] = COMPANIES.map((_, i) => ({ x: w * 0.526, y: lerp(h * 0.31, h * 0.73, i / (COMPANIES.length - 1)) }));
+    const enrich: Pt = { x: w * 0.526, y: h * 0.135 };
+    const dmHub: Pt = { x: w * 0.636, y: h * 0.52 };
+    const emailHub: Pt = { x: w * 0.77, y: h * 0.52 };
     const contacts: Pt[] = CONTACTS.map((_, i) => ({ x: w * 0.843, y: lerp(h * 0.2, h * 0.84, i / (CONTACTS.length - 1)) }));
     layoutRef.current = { w, h, sources, funnel, companies, enrich, dmHub, emailHub, contacts };
   }, []);

@@ -10,9 +10,13 @@ const SCREENS = [
   { key: "setup", label: "Setup", Comp: dynamic(() => import("../lab/_variants/network"), { ssr: false }) },
   { key: "warmup", label: "Warm-up", Comp: dynamic(() => import("./WarmupScreen"), { ssr: false }) },
   { key: "list", label: "List building", Comp: dynamic(() => import("./ListBuildingScreen"), { ssr: false }) },
+  { key: "signals", label: "Signals", Comp: dynamic(() => import("./SignalsScreen"), { ssr: false }) },
+  { key: "sprint", label: "Small tests", Comp: dynamic(() => import("./SprintScreen"), { ssr: false }) },
   { key: "copy", label: "AI copy", Comp: dynamic(() => import("./CopyScreen"), { ssr: false }) },
   { key: "sending", label: "Live sending", Comp: dynamic(() => import("./SendingScreen"), { ssr: false }) },
-  { key: "monitoring", label: "Monitoring", Comp: dynamic(() => import("./MonitoringScreen"), { ssr: false }) },
+  { key: "linkedin", label: "LinkedIn", Comp: dynamic(() => import("./LinkedInScreen"), { ssr: false }) },
+  { key: "subseq", label: "After the reply", Comp: dynamic(() => import("./SubSequenceScreen"), { ssr: false }) },
+  { key: "monitoring", label: "Weekly check", Comp: dynamic(() => import("./MonitoringScreen"), { ssr: false }) },
 ];
 
 export default function ScreensGallery() {

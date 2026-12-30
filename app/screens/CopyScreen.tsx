@@ -94,7 +94,7 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
   const steps: NarrationStep[] = useMemo(
     () => [
       { n: "01", title: "First, the facts", detail: <p>Who they are, what they make, how big they are. That part comes straight from the research, never from a guess.</p> },
-      { n: "02", title: "Then the line only they get", detail: <p>AI reads the facts together and works out something <em>none of them says outright</em>. That becomes the sentence. Take the facts out and the email could go to anybody, so we never do.</p> },
+      { n: "02", title: "Then the line only they get", detail: <p>AI reads the facts together and works out something <em>none of them says outright</em>. That becomes the sentence. Take the facts out and it could go to anybody.</p> },
       { n: "03", title: "One short email", detail: <p>Both parts go into one email a person can read in ten seconds. Short on purpose: in our own test, 30 more words cost us the Microsoft inbox. You read the emails before the first one goes out.</p> },
       { n: "04", title: "Two versions, one difference", detail: <p>Half the group gets A, half gets B, and only one thing differs. So when one wins, we know why.</p> },
       { n: "05", title: "Two emails, not seven", detail: <p>The second email is worth half the first, so we stop there. LinkedIn is the other way in, and any answer cancels whatever is still waiting.</p> },
@@ -259,7 +259,7 @@ export default function CopyScreen({ businessName, deckHandleRef, onDone }: Scre
           {/* EMAIL — the merge of both variable types */}
           <div
             className="absolute z-20"
-            style={{ left: px(L.w * 0.72, L.w), top: "50%", transform: "translate(-50%,-50%)", width: "min(440px,34vw)", opacity: clamp01((dt - (T.emailStart - 0.3)) / 0.5) }}
+            style={{ left: px(L.w * 0.72, L.w), top: "50%", transform: "translate(-50%,-50%)", width: "min(440px, calc(34 * var(--stage-vw, 1vw)))", opacity: clamp01((dt - (T.emailStart - 0.3)) / 0.5) }}
           >
             {/* variant tabs */}
             <div className="flex items-center gap-1.5 mb-2" style={{ opacity: showVariants ? 1 : 0, transition: "opacity .4s" }}>

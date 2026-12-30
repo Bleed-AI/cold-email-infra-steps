@@ -242,7 +242,7 @@ export default function SendingScreen({ businessName, slug, deckHandleRef, onDon
               top: px(L.hub.y, L.h),
               transform: `translate(-50%,-50%) scale(${reduce ? 1 : lerp(0.85, 1, clamp01(seg(dt, T.campaignIn[0], T.campaignIn[1])))})`,
               opacity: clamp01(seg(dt, T.campaignIn[0], T.campaignIn[1])),
-              width: "min(280px, 23vw)",
+              width: "min(280px, calc(23 * var(--stage-vw, 1vw)))",
             }}
           >
             <div className="rounded-2xl glass p-4 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
@@ -297,7 +297,7 @@ export default function SendingScreen({ businessName, slug, deckHandleRef, onDon
               <div
                 key={i}
                 className="absolute z-20"
-                style={{ left: px(p.x, L.w), top: px(p.y, L.h), transform: `translate(-50%,-50%) translateX(${(1 - easeOut(a)) * 26}px)`, opacity: a, width: "min(250px, 20vw)" }}
+                style={{ left: px(p.x, L.w), top: px(p.y, L.h), transform: `translate(-50%,-50%) translateX(${(1 - easeOut(a)) * 26}px)`, opacity: a, width: "min(250px, calc(20 * var(--stage-vw, 1vw)))" }}
               >
                 <div className="rounded-xl bg-ink-800/95 border px-3 py-2 backdrop-blur-sm shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors" style={{ borderColor: replied ? "rgba(124,92,255,0.5)" : landed ? "rgba(255,90,77,0.32)" : "rgba(255,255,255,0.1)" }}>
                   <div className="flex items-center gap-2.5">

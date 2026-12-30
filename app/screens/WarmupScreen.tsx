@@ -438,7 +438,7 @@ function VolumeRamp({ day, appear }: { day: number; appear: number }) {
   if (a <= 0) return null;
   const DAYS = 14;
   return (
-    <div className="absolute z-30" style={{ left: "3.5%", top: "87%", transform: "translateY(-50%)", opacity: a }}>
+    <div className="absolute z-30 [@media(max-height:859px)]:hidden" style={{ left: "3.5%", top: "87%", transform: "translateY(-50%)", opacity: a }}>
       <div className="rounded-xl glass px-3.5 py-3 w-[230px]">
         <div className="text-[9px] font-mono uppercase tracking-[0.16em] text-accent/80 mb-2">Warm-up emails per day</div>
         <div className="flex items-end gap-[3px] h-[34px]">
