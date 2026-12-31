@@ -30,7 +30,7 @@ import { NarrationRail, type NarrationStep } from "../lab/engine/NarrationRail";
  */
 
 type StageType = "cold" | "reply" | "enrich" | "sub" | "meeting";
-type Channel = "linkedin" | "sms" | "call";
+type Channel = "linkedin" | "call";
 type Stage = {
   key: string;
   type: StageType;
@@ -47,7 +47,6 @@ const STAGES: Stage[] = [
   { key: "reply",   type: "reply",   label: "Positive reply",    sub: "\"What did you have in mind?\"", day: "Day 5",  appearAt: 2.7 },
   { key: "enrich",  type: "enrich",  label: "Lands in your CRM", sub: "auto-enrich fires",          day: "+2 min", appearAt: 4.4 },
   { key: "s1",      type: "sub",     label: "CRM: call",          sub: "team follows up",            day: "Day 6",  appearAt: 5.8, channel: "call" },
-  { key: "s2",      type: "sub",     label: "CRM: SMS",           sub: "quick nudge",                day: "Day 9",  appearAt: 6.8, channel: "sms" },
   { key: "meeting", type: "meeting", label: "Meeting booked",     sub: "Friday · 2:00 PM",           day: "Day 12", appearAt: 8.0 },
 ];
 const N = STAGES.length;
@@ -80,8 +79,8 @@ type Layout = {
 };
 
 // --- STATIC LAYOUT HELPERS ----------------------------------------------------
-// Which horizontal fractions of the canvas each stage sits at (7 stages).
-const STAGE_XS = [0.05, 0.20, 0.36, 0.51, 0.66, 0.80, 0.94];
+// Which horizontal fractions of the canvas each stage sits at (6 stages).
+const STAGE_XS = [0.05, 0.228, 0.406, 0.584, 0.762, 0.94];
 
 export default function SubSequenceScreen({ businessName, deckHandleRef, onDone }: ScreenProps) {
   const reduce = !!useReducedMotion();
@@ -98,7 +97,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
       { n: "01", title: "Cold sequence sends first", detail: <p>{businessName}&apos;s campaign goes out: an initial cold email, plus a LinkedIn touch. Standard so far; every agency does this part.</p> },
       { n: "02", title: "A prospect replies", detail: <p>Someone from the list writes back with real interest. This is the moment where <span className="text-white/80">most agencies stop the automation</span> and hand it off, hoping for the best.</p> },
       { n: "03", title: "The lead drops into your CRM", detail: <p>The reply triggers a second round of enrichment: their <span className="text-white/80">latest LinkedIn posts, news, role changes</span>. The lead lands in <span className="text-white/80">your CRM</span> (the app we build for you), fully enriched.</p> },
-      { n: "04", title: "Your CRM takes over: call & SMS", detail: <p>From the CRM, the team follows up with a <span className="text-white/80">quick call and an SMS</span>, each around something we just learned. Not templates, but a real, human follow-up that keeps momentum moving toward a meeting.</p> },
+      { n: "04", title: "Your CRM takes over: the call", detail: <p>From the CRM, the team follows up with a <span className="text-white/80">quick call</span>, around something we just learned. Not templates, but a real, human follow-up that keeps momentum moving toward a meeting.</p> },
       { n: "05", title: "Reply → booked meeting", detail: <p>Because the sub-sequence keeps the conversation warm, replies convert to calls, not drift into a &quot;maybe later.&quot; That&apos;s the piece other agencies miss.</p> },
     ],
     [businessName]
@@ -282,7 +281,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
   useDeckHandle(controls, deckHandleRef);
 
   const activeNarration =
-    dt >= STAGES[6].appearAt ? 5
+    dt >= STAGES[5].appearAt ? 5
     : dt >= STAGES[4].appearAt ? 4
     : dt >= STAGES[3].appearAt ? 3
     : dt >= STAGES[2].appearAt ? 2
@@ -333,7 +332,7 @@ export default function SubSequenceScreen({ businessName, deckHandleRef, onDone 
           <div
             className="absolute z-20 flex items-center gap-1.5"
             style={{
-              left: px((L.stages[3].x + L.stages[6].x) / 2, L.w),
+              left: px((L.stages[3].x + L.stages[5].x) / 2, L.w),
               top: px(L.timelineY - 68, L.h),
               transform: "translate(-50%,0)",
               opacity: clamp01((dt - STAGES[3].appearAt) / 0.5),
@@ -562,16 +561,6 @@ function StageIcon({ type, channel }: { type: StageType; channel?: Channel }) {
       <span className={`${wrap} bg-violet-glow/15 border border-violet-glow/50 text-violet-glow`}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
           <path d="M6.5 4h3l1.2 4-2 1.2a11 11 0 0 0 5.1 5.1l1.2-2 4 1.2v3a1.5 1.5 0 0 1-1.6 1.5A15.5 15.5 0 0 1 5 6.6 1.5 1.5 0 0 1 6.5 4z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-        </svg>
-      </span>
-    );
-  }
-  if (channel === "sms") {
-    return (
-      <span className={`${wrap} bg-violet-glow/15 border border-violet-glow/50 text-violet-glow`}>
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-          <path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-          <path d="M8 10h8M8 12.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </span>
     );

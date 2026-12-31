@@ -100,9 +100,8 @@ export default function VisitorIntro() {
 
             <p className="mt-3 text-sm text-white/65 leading-relaxed">
               Nothing&apos;s running right now. This is a walkthrough of how
-              we build, send, and optimize outreach on email, LinkedIn, and
-              direct mail (with call and SMS follow-up in your CRM) for
-              businesses like yours. Look around.
+              we build, send, and optimize outreach on email and LinkedIn
+              (with call follow-up in your CRM) for businesses like yours. Look around.
             </p>
 
             <button
